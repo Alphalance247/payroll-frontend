@@ -34,8 +34,15 @@ const STATUS_OPTIONS = [
 
 const AllBonusTab = ({ filters }: BonusTabProps) => {
   const { exportBonuses, isExporting } = useExportBonuses();
-  const { data, isLoading, isError, refetch, pageSize, onPageChange, onPageSizeChange } =
-    useBonusTabData(undefined, filters);
+  const {
+    data,
+    isLoading,
+    isError,
+    refetch,
+    pageSize,
+    onPageChange,
+    onPageSizeChange,
+  } = useBonusTabData(undefined, filters);
   const bonusValueByType = data?.metrics?.bonus_value_by_type || {};
   const compareBonusTypeData = data?.metrics?.comparison;
 

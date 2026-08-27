@@ -1,33 +1,23 @@
 "use client";
 import { useState } from "react";
-import { Search } from "lucide-react";
+import { Search, FolderOpen } from "lucide-react";
 import { RiExpandUpDownFill } from "react-icons/ri";
+import { IoFilter } from "react-icons/io5";
 import DashboardLayout from "@/app/common/DashBoardLayout";
 import Heading from "@/app/common/heading";
 import Button from "@/app/common/Button";
 import TableActionMenu from "@/app/common/tableActionMenu";
 import TablePagination from "@/app/common/tablePagination";
+import LoadingState from "@/app/common/loadingState";
+import ErrorFetch from "@/app/common/errorFetch";
+import EmptyState from "@/app/common/emptyState";
 import AddProjectAccountModal from "@/app/components/bonuses/addProjectAccountModal";
-import type { ProjectAccountFormData } from "@/app/components/bonuses/addProjectAccountModal";
-import { IoFilter } from "react-icons/io5";
-
-interface Project {
-  id: number;
-  project_name: string;
-  project_key: string;
-  tempo_account: string;
-  account_id: string;
-  status: "active" | "inactive";
-}
-
-const DUMMY_PROJECTS: Project[] = Array.from({ length: 10 }, (_, i) => ({
-  id: i + 1,
-  project_name: "CHRONOS",
-  project_key: "CHS",
-  tempo_account: "USAV-USAV",
-  account_id: "123456789",
-  status: i % 3 === 0 ? "inactive" : "active",
-}));
+import DeleteBonusModal from "@/app/components/bonuses/deleteBonusModal";
+import {
+  useProjectAccountMappings,
+  type ProjectAccountMapping,
+} from "@/app/hooks/useQueries/bonuses/useProjectAccountMappings";
+import { useDeleteProjectAccountMapping } from "@/app/hooks/useQueries/bonuses/useDeleteProjectAccountMapping";
 
 function statusBadge(status: string) {
   if (status === "inactive") return "bg-[#F1F1F2] text-[#71717A]";
@@ -38,18 +28,28 @@ function statusLabel(status: string) {
   return status === "inactive" ? "Inactive" : "Active";
 }
 
+const PAGE_SIZE = 20;
+
 const ProjectsPage = () => {
-  const [page, setPage] = useState<number | undefined>(undefined);
-  const [pageSize, setPageSize] = useState<number | undefined>(undefined);
+  const [page, setPage] = useState(1);
+  console.log("Current page:", page);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [addModalOpen, setAddModalOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: number; projectName: string } | null>(null);
+
+  const { data, isLoading, isError, refetch } = useProjectAccountMappings();
+  const { mutate: deleteMapping, isPending: isDeleting } = useDeleteProjectAccountMapping(
+    () => setDeleteTarget(null),
+  );
+
+  const projects: ProjectAccountMapping[] = data?.data ?? [];
 
   const filtered = searchQuery
-    ? DUMMY_PROJECTS.filter((p) =>
-        p.project_name.toLowerCase().includes(searchQuery.toLowerCase()),
+    ? projects.filter((p) =>
+        p?.account_name.toLowerCase().includes(searchQuery.toLowerCase()),
       )
-    : DUMMY_PROJECTS;
+    : projects;
 
   const isAllSelected =
     filtered.length > 0 && filtered.every((p) => selectedIds.includes(p.id));
@@ -62,12 +62,146 @@ const ProjectsPage = () => {
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     );
 
-  const handleAddSubmit = (
-    data: ProjectAccountFormData,
-    createAnother: boolean,
-  ) => {
-    console.log("New project account:", data, "createAnother:", createAnother);
-    if (!createAnother) setAddModalOpen(false);
+  const renderTableBody = () => {
+    if (isLoading) {
+      return <LoadingState message="Loading projects..." />;
+    }
+
+    if (isError) {
+      return (
+        <ErrorFetch
+          message="Failed to load projects. Please try again."
+          onRefetch={() => refetch()}
+          smallWindow
+        />
+      );
+    }
+
+    if (filtered.length === 0) {
+      return (
+        <EmptyState
+          icon={FolderOpen}
+          title={
+            searchQuery ? "No projects match your search" : "No projects yet"
+          }
+          subtitle={
+            searchQuery
+              ? "Try adjusting your search term."
+              : "Add your first project account to get started."
+          }
+        />
+      );
+    }
+
+    return (
+      <div
+        className="overflow-x-auto rounded-lg relative"
+        style={{ overflowY: "visible" }}
+      >
+        <table className="w-full min-w-[900px] border-b border-[#E3E3E5]">
+          <thead className="bg-[#F7F7F7]">
+            <tr>
+              <th className="px-6 py-[14px] w-[40px]">
+                <input
+                  type="checkbox"
+                  checked={isAllSelected}
+                  onChange={toggleSelectAll}
+                  className="rounded border-gray-300 cursor-pointer"
+                  aria-label="Select all"
+                />
+              </th>
+              <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[250px]">
+                <p className="flex gap-x-1 cursor-pointer items-center">
+                  Project
+                  <RiExpandUpDownFill fill="#2F2F33" size={12} />
+                </p>
+              </th>
+              <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[180px]">
+                Project Key
+              </th>
+              <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[200px]">
+                Tempo Account
+              </th>
+
+              <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[200px]">
+                <p className="flex gap-x-1 cursor-pointer items-center">
+                  Account ID
+                  <RiExpandUpDownFill fill="#2F2F33" size={12} />
+                </p>
+              </th>
+              <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[200px]">
+                Project type
+              </th>
+              <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[180px]">
+                Status
+              </th>
+              <th className="px-6 py-[14px] w-[60px]" />
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map((project) => {
+              const isSelected = selectedIds.includes(project.id);
+              return (
+                <tr
+                  key={project.id}
+                  className={`border-b border-[#E3E3E5] last:border-b-0 text-[#2F2F33] ${
+                    isSelected ? "bg-[#FFF9F2]" : ""
+                  }`}
+                >
+                  <td className="px-6 py-[14px] w-[40px]">
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      onChange={() => toggleSelect(project.id)}
+                      className="rounded border-gray-300 cursor-pointer"
+                      aria-label={`Select ${project?.project_name}`}
+                    />
+                  </td>
+                  <td className="px-6 py-4 text-sm font-semibold">
+                    {project.project_name}
+                  </td>
+                  <td className="px-6 py-4 text-sm">{project.project_key}</td>
+                  <td className="px-6 py-4 text-sm">{project?.account_name}</td>
+                  <td className="px-6 py-4 text-sm">{project.account_id}</td>
+                  <td className="px-6 py-4 text-sm">{project.client_type}</td>
+                  <td className="px-6 py-4">
+                    <span
+                      className={`inline-flex items-center text-xs font-medium rounded-[1rem] px-2.5 py-1 ${statusBadge(project.status)}`}
+                    >
+                      {statusLabel(project.status)}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 text-sm">
+                    <TableActionMenu
+                      items={[
+                        { label: "View Details", onClick: () => {} },
+                        { label: "Edit", onClick: () => {} },
+                        {
+                          label: "Delete",
+                          onClick: () =>
+                            setDeleteTarget({
+                              id: project.id,
+                              projectName: project.project_name,
+                            }),
+                        },
+                      ]}
+                    />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+
+        <TablePagination
+          currentPage={1}
+          totalPages={20}
+          pageSize={PAGE_SIZE}
+          onPageChange={setPage}
+          onPageSizeChange={() => {}}
+        />
+      </div>
+    );
   };
 
   return (
@@ -110,123 +244,22 @@ const ProjectsPage = () => {
             </button>
           </div>
 
-          {filtered.length === 0 ? (
-            <div className="py-16 text-center text-sm text-[#71717A]">
-              No projects found.
-            </div>
-          ) : (
-            <div
-              className="overflow-x-auto rounded-lg relative"
-              style={{ overflowY: "visible" }}
-            >
-              <table className="w-full min-w-[900px] border-b border-[#E3E3E5]">
-                <thead className="bg-[#F7F7F7]">
-                  <tr>
-                    <th className="px-6 py-[14px] w-[40px]">
-                      <input
-                        type="checkbox"
-                        checked={isAllSelected}
-                        onChange={toggleSelectAll}
-                        className="rounded border-gray-300 cursor-pointer"
-                        aria-label="Select all"
-                      />
-                    </th>
-                    <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[250px]">
-                      <p className="flex gap-x-1 cursor-pointer items-center">
-                        Project
-                        <RiExpandUpDownFill fill="#2F2F33" size={12} />
-                      </p>
-                    </th>
-                    <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[180px]">
-                      Project Key
-                    </th>
-                    <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[200px]">
-                      Tempo Account
-                    </th>
-                    <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[200px]">
-                      <p className="flex gap-x-1 cursor-pointer items-center">
-                        Account ID
-                        <RiExpandUpDownFill fill="#2F2F33" size={12} />
-                      </p>
-                    </th>
-                    <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[180px]">
-                      Status
-                    </th>
-                    <th className="px-6 py-[14px] w-[60px]" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered.map((project) => {
-                    const isSelected = selectedIds.includes(project.id);
-                    return (
-                      <tr
-                        key={project.id}
-                        className={`border-b border-[#E3E3E5] last:border-b-0 text-[#2F2F33] ${
-                          isSelected ? "bg-[#FFF9F2]" : ""
-                        }`}
-                      >
-                        <td className="px-6 py-[14px] w-[40px]">
-                          <input
-                            type="checkbox"
-                            checked={isSelected}
-                            onChange={() => toggleSelect(project.id)}
-                            className="rounded border-gray-300 cursor-pointer"
-                            aria-label={`Select ${project.project_name}`}
-                          />
-                        </td>
-                        <td className="px-6 py-4 text-sm font-semibold">
-                          {project.project_name}
-                        </td>
-                        <td className="px-6 py-4 text-sm">
-                          {project.project_key}
-                        </td>
-                        <td className="px-6 py-4 text-sm">
-                          {project.tempo_account}
-                        </td>
-                        <td className="px-6 py-4 text-sm">
-                          {project.account_id}
-                        </td>
-                        <td className="px-6 py-4">
-                          <span
-                            className={`inline-flex items-center text-xs font-medium rounded-[1rem] px-2.5 py-1 ${statusBadge(project.status)}`}
-                          >
-                            {statusLabel(project.status)}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 text-sm">
-                          <TableActionMenu
-                            items={[
-                              { label: "View Details", onClick: () => {} },
-                              { label: "Edit", onClick: () => {} },
-                              { label: "Delete", onClick: () => {} },
-                            ]}
-                          />
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-
-              <TablePagination
-                currentPage={page ?? 1}
-                totalPages={1}
-                pageSize={pageSize}
-                onPageChange={setPage}
-                onPageSizeChange={(size) => {
-                  setPageSize(size);
-                  setPage(1);
-                }}
-              />
-            </div>
-          )}
+          {renderTableBody()}
         </div>
       </main>
 
       <AddProjectAccountModal
         isOpen={addModalOpen}
         onClose={() => setAddModalOpen(false)}
-        onSubmit={handleAddSubmit}
+        onSuccess={() => setAddModalOpen(false)}
+      />
+
+      <DeleteBonusModal
+        isOpen={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => deleteTarget && deleteMapping(deleteTarget.id)}
+        isSubmitting={isDeleting}
+        employeeName={deleteTarget?.projectName ?? ""}
       />
     </DashboardLayout>
   );

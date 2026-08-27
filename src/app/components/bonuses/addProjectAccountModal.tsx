@@ -3,6 +3,9 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import ModalOverlay from "@/app/common/modal/modal";
 import Button from "@/app/common/Button";
+import { useTempoAccounts } from "@/app/hooks/useQueries/bonuses/useTempoAccounts";
+import { useCreateProjectAccountMapping } from "@/app/hooks/useQueries/bonuses/useCreateProjectAccountMapping";
+import { useTempoJiraProject } from "@/app/hooks/useQueries/bonuses/useTempoJiraProject";
 
 export interface ProjectAccountFormData {
   project: string;
@@ -14,8 +17,7 @@ export interface ProjectAccountFormData {
 interface AddProjectAccountModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (data: ProjectAccountFormData, createAnother: boolean) => void;
-  isSubmitting?: boolean;
+  onSuccess?: () => void;
 }
 
 const EMPTY_FORM: ProjectAccountFormData = {
@@ -28,21 +30,53 @@ const EMPTY_FORM: ProjectAccountFormData = {
 export default function AddProjectAccountModal({
   isOpen,
   onClose,
-  onSubmit,
-  isSubmitting = false,
+  onSuccess,
 }: AddProjectAccountModalProps) {
   const [form, setForm] = useState<ProjectAccountFormData>(EMPTY_FORM);
   const [createAnother, setCreateAnother] = useState(false);
+  const { data: mappingsData, isLoading: mappingsLoading } =
+    useTempoJiraProject();
+  const { data: accountsData, isLoading: accountsLoading } = useTempoAccounts();
+  const mappings = mappingsData?.data ?? [];
+  const tempoAccounts = accountsData?.data ?? [];
 
-  if (!isOpen) return null;
-
-  const handleSubmit = () => {
-    onSubmit(form, createAnother);
+  const { mutate, isPending } = useCreateProjectAccountMapping(() => {
+    onSuccess?.();
     if (createAnother) {
       setForm(EMPTY_FORM);
     } else {
-      onClose();
+      handleClose();
     }
+  });
+
+  if (!isOpen) return null;
+
+  const handleProjectChange = (projectId: string) => {
+    const selected = mappings.find((m) => m.id === projectId);
+    setForm((f) => ({
+      ...f,
+      project: projectId,
+      projectId: selected?.id ?? "",
+      projectKey: selected?.key ?? "",
+    }));
+  };
+
+  const handleSubmit = () => {
+    if (!form.project || !form.tempoAccount) return;
+
+    const selectedMapping = mappings.find((m) => m.id === form.project);
+    const selectedAccount = tempoAccounts.find(
+      (a) => a.key === form.tempoAccount,
+    );
+
+    mutate({
+      project_id: form.project,
+      project_key: form.projectKey,
+      project_name: selectedMapping?.name ?? "",
+      account_id: selectedAccount?.key ?? "",
+      account_key: selectedAccount?.key ?? "",
+      account_name: selectedAccount?.name ?? "",
+    });
   };
 
   const handleClose = () => {
@@ -80,12 +114,19 @@ export default function AddProjectAccountModal({
             <div className="relative">
               <select
                 value={form.project}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, project: e.target.value }))
-                }
+                onChange={(e) => handleProjectChange(e.target.value)}
                 className={selectClass}
+                disabled={mappingsLoading}
+                required
               >
-                <option value="" disabled />
+                <option value="" disabled>
+                  {mappingsLoading ? "Loading..." : "Select a project"}
+                </option>
+                {mappings.map((m) => (
+                  <option key={m?.id} value={m?.id}>
+                    {m?.name}
+                  </option>
+                ))}
               </select>
               <ChevronDown
                 size={16}
@@ -105,9 +146,18 @@ export default function AddProjectAccountModal({
                 onChange={(e) =>
                   setForm((f) => ({ ...f, tempoAccount: e.target.value }))
                 }
+                required
                 className={selectClass}
+                disabled={accountsLoading}
               >
-                <option value="" disabled />
+                <option value="" disabled>
+                  {accountsLoading ? "Loading..." : "Select a tempo account"}
+                </option>
+                {tempoAccounts.map((a) => (
+                  <option key={a.id} value={a.key}>
+                    {a.name}
+                  </option>
+                ))}
               </select>
               <ChevronDown
                 size={16}
@@ -116,7 +166,7 @@ export default function AddProjectAccountModal({
             </div>
           </div>
 
-          {/* Project ID */}
+          {/* Project ID — auto-filled from selected project */}
           <div>
             <label className="block text-sm font-medium text-[#2F2F33] mb-1.5">
               Project ID
@@ -124,14 +174,13 @@ export default function AddProjectAccountModal({
             <input
               type="text"
               value={form.projectId}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, projectId: e.target.value }))
-              }
+              readOnly
+              placeholder="Auto-filled on project selection"
               className={inputClass}
             />
           </div>
 
-          {/* Project Key */}
+          {/* Project Key — auto-filled from selected project */}
           <div>
             <label className="block text-sm font-medium text-[#2F2F33] mb-1.5">
               Project Key
@@ -139,9 +188,8 @@ export default function AddProjectAccountModal({
             <input
               type="text"
               value={form.projectKey}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, projectKey: e.target.value }))
-              }
+              readOnly
+              placeholder="Auto-filled on project selection"
               className={inputClass}
             />
           </div>
@@ -163,16 +211,18 @@ export default function AddProjectAccountModal({
             <Button
               variant="secondary"
               onButtonClick={handleClose}
-              disabled={isSubmitting}
+              disabled={isPending}
             >
               Cancel
             </Button>
             <Button
               variant="primary"
               onButtonClick={handleSubmit}
-              disabled={isSubmitting}
+              disabled={isPending || !form.project || !form.tempoAccount}
+              btnType="submit"
+              className={`${!form.project || !form.tempoAccount ? "opacity-70 cursor-not-allowed" : ""}`}
             >
-              {isSubmitting ? "Saving..." : "Save Account"}
+              {isPending ? "Saving..." : "Save Account"}
             </Button>
           </div>
         </div>
