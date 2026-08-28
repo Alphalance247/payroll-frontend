@@ -36,12 +36,14 @@ const ProjectsPage = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [addModalOpen, setAddModalOpen] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<{ id: number; projectName: string } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{
+    id: number;
+    projectName: string;
+  } | null>(null);
 
   const { data, isLoading, isError, refetch } = useProjectAccountMappings();
-  const { mutate: deleteMapping, isPending: isDeleting } = useDeleteProjectAccountMapping(
-    () => setDeleteTarget(null),
-  );
+  const { mutate: deleteMapping, isPending: isDeleting } =
+    useDeleteProjectAccountMapping(() => setDeleteTarget(null));
 
   const projects: ProjectAccountMapping[] = data?.data ?? [];
 
@@ -174,8 +176,8 @@ const ProjectsPage = () => {
                   <td className="px-6 py-4 text-sm">
                     <TableActionMenu
                       items={[
-                        { label: "View Details", onClick: () => {} },
-                        { label: "Edit", onClick: () => {} },
+                        // { label: "View Details", onClick: () => {} },
+                        // { label: "Edit", onClick: () => {} },
                         {
                           label: "Delete",
                           onClick: () =>

@@ -3,6 +3,9 @@ import { useState } from "react";
 import { ChevronDown, Calendar } from "lucide-react";
 import ModalOverlay from "@/app/common/modal/modal";
 import Button from "@/app/common/Button";
+import { useTempoJiraProject } from "@/app/hooks/useQueries/bonuses/useTempoJiraProject";
+import { useEmployeeListData } from "@/app/hooks/useQueries/useEmployeeData";
+import { useCreateFixedBonus } from "@/app/hooks/useQueries/bonuses/useCreateFixedBonus";
 
 export interface FixedBonusFormData {
   employeeId: string;
@@ -19,8 +22,7 @@ export interface FixedBonusFormData {
 interface AddFixedBonusModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (data: FixedBonusFormData, createAnother: boolean) => void;
-  isSubmitting?: boolean;
+  onSuccess?: () => void;
 }
 
 const EMPTY_FORM: FixedBonusFormData = {
@@ -40,13 +42,26 @@ const BONUS_STAGE_OPTIONS = ["Start", "Mid", "End"];
 export default function AddFixedBonusModal({
   isOpen,
   onClose,
-  onSubmit,
-  isSubmitting = false,
+  onSuccess,
 }: AddFixedBonusModalProps) {
   const [form, setForm] = useState<FixedBonusFormData>(EMPTY_FORM);
   const [createAnother, setCreateAnother] = useState(false);
 
+  const { data: projectsData } = useTempoJiraProject();
+  const { data: employeesData } = useEmployeeListData();
+  const { mutate, isPending } = useCreateFixedBonus(() => {
+    if (createAnother) {
+      setForm(EMPTY_FORM);
+    } else {
+      handleClose();
+      onSuccess?.();
+    }
+  });
+
   if (!isOpen) return null;
+
+  const projects = projectsData?.data ?? [];
+  const employees = employeesData?.employees ?? [];
 
   const set =
     (field: keyof FixedBonusFormData) =>
@@ -57,11 +72,52 @@ export default function AddFixedBonusModal({
     ) =>
       setForm((f) => ({ ...f, [field]: e.target.value }));
 
+  const handleProjectChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const selectedId = e.target.value;
+    const project = projects.find((p) => p.id === selectedId);
+    setForm((f) => ({
+      ...f,
+      project: project?.name ?? "",
+      projectId: project?.id ?? "",
+      projectKey: project?.key ?? "",
+    }));
+  };
+
   const handleSubmit = () => {
-    onSubmit(form, createAnother);
-    if (createAnother) {
-      setForm(EMPTY_FORM);
-    }
+    if (!form.employeeId || !form.projectId || !form.bonusStage) return;
+
+    const percent = parseFloat(form.paymentPercentage) || 0;
+    const stage = form.bonusStage.toLowerCase() as "start" | "mid" | "end";
+    const start_percent = stage === "start" ? percent : 0;
+    const mid_percent = stage === "mid" ? percent : 0;
+    const end_percent = stage === "end" ? percent : 0;
+
+    const period_start = form.paymentPeriod ? `${form.paymentPeriod}-01` : "";
+    const period_end = form.paymentPeriod ? `${form.paymentPeriod}-01` : "";
+
+    mutate({
+      employee: form.employeeId,
+      project_id: form.projectId,
+      project_key: form.projectKey,
+      project_name: form.project,
+      account_id: "",
+      account_key: "",
+      account_name: "",
+      reason: form.notes,
+      pay_deno: 1,
+      start_percent,
+      mid_percent,
+      end_percent,
+      stages: [
+        {
+          stage,
+          percent,
+          period_start,
+          period_end,
+          approved_hours: parseFloat(form.approvedHours) || 0,
+        },
+      ],
+    });
   };
 
   const handleClose = () => {
@@ -80,6 +136,9 @@ export default function AddFixedBonusModal({
     "w-full px-3 py-2 border border-[#E3E3E5] rounded-lg text-sm text-[#2F2F33] bg-white appearance-none focus:outline-none focus:ring-1 focus:ring-[#E37915] focus:border-[#E37915] cursor-pointer";
 
   const labelClass = "block text-sm font-medium text-[#2F2F33] mb-1.5";
+
+  const canSubmit =
+    !!form.employeeId && !!form.projectId && !!form.bonusStage && !isPending;
 
   return (
     <ModalOverlay onClose={handleClose}>
@@ -105,7 +164,12 @@ export default function AddFixedBonusModal({
                 onChange={set("employeeId")}
                 className={selectClass}
               >
-                <option value="" disabled />
+                <option value="" disabled>Select an employee</option>
+                {employees.map((emp) => (
+                  <option key={emp.id} value={emp.id}>
+                    {emp.fullname}
+                  </option>
+                ))}
               </select>
               <ChevronDown
                 size={16}
@@ -119,11 +183,16 @@ export default function AddFixedBonusModal({
             <label className={labelClass}>Project</label>
             <div className="relative">
               <select
-                value={form.project}
-                onChange={set("project")}
+                value={form.projectId}
+                onChange={handleProjectChange}
                 className={selectClass}
               >
-                <option value="" disabled />
+                <option value="" disabled>Select a project</option>
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
               </select>
               <ChevronDown
                 size={16}
@@ -163,7 +232,7 @@ export default function AddFixedBonusModal({
                 onChange={set("bonusStage")}
                 className={selectClass}
               >
-                <option value="" disabled />
+                <option value="" disabled>Select a stage</option>
                 {BONUS_STAGE_OPTIONS.map((s) => (
                   <option key={s} value={s}>
                     {s}
@@ -246,16 +315,16 @@ export default function AddFixedBonusModal({
             <Button
               variant="secondary"
               onButtonClick={handleClose}
-              disabled={isSubmitting}
+              disabled={isPending}
             >
               Cancel
             </Button>
             <Button
               variant="primary"
               onButtonClick={handleSubmit}
-              disabled={isSubmitting}
+              disabled={!canSubmit}
             >
-              {isSubmitting ? "Creating..." : "Create Bonus"}
+              {isPending ? "Creating..." : "Create Bonus"}
             </Button>
           </div>
         </div>

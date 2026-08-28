@@ -2,6 +2,8 @@
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import SideDrawer from "@/app/common/sideDrawer/sideDrawer";
 import LoadingState from "@/app/common/loadingState";
+import Button from "@/app/common/Button";
+import { useFixedBonusDetails } from "@/app/hooks/useQueries/bonuses/useFixedBonusDetails";
 
 export interface FixedBidDrawerData {
   recordId: number;
@@ -9,33 +11,8 @@ export interface FixedBidDrawerData {
   employeeRole?: string;
 }
 
-interface HoursReviewRow {
-  period: string;
-  stage: string;
-  hoursLogged: string;
-}
-
-export interface FixedBidBonusDetail {
-  project: string;
-  projectKey: string;
-  projectType: string;
-  bonusStage: string;
-  paymentPercentage: string;
-  paymentPeriod: string;
-  approvedHours: string;
-  totalLoggedHours: string;
-  paymentStatus: string;
-  bonusStatus: string;
-  createdBy: string;
-  dateCreated: string;
-  hoursReview: HoursReviewRow[];
-}
-
 interface FixedBidBonusSideDrawerProps {
   data: FixedBidDrawerData;
-  detail?: FixedBidBonusDetail | null;
-  isLoading?: boolean;
-  isError?: boolean;
   onClose: () => void;
   onPrev?: () => void;
   onNext?: () => void;
@@ -100,16 +77,59 @@ function statusLabel(status: string) {
   return status.charAt(0).toUpperCase() + status.slice(1).toLowerCase();
 }
 
+function formatDate(d: string) {
+  if (!d) return "—";
+  try {
+    return new Intl.DateTimeFormat("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    }).format(new Date(d));
+  } catch {
+    return d;
+  }
+}
+
 const FixedBidBonusSideDrawer = ({
   data,
-  detail,
-  isLoading = false,
-  isError = false,
   onClose,
   onPrev,
   onNext,
 }: FixedBidBonusSideDrawerProps) => {
-  const totalHours = detail?.hoursReview.reduce((_, row) => row.hoursLogged, "");
+  const { data: response, isLoading, isError } = useFixedBonusDetails(data.recordId);
+
+  const detail = response?.data;
+  const stages = detail?.stages ?? [];
+
+  // Derived fields from API data
+  const project = detail?.project_name ?? "—";
+  const projectKey = detail?.project_key ?? "—";
+  const projectType = detail?.account_name ?? "—";
+  const bonusStage = stages.length
+    ? stages.map((s) => s.stage.charAt(0).toUpperCase() + s.stage.slice(1)).join(", ")
+    : "—";
+  const paymentPercentage = detail
+    ? `${detail.start_percent}% / ${detail.mid_percent}% / ${detail.end_percent}%`
+    : "—";
+  const firstStage = stages[0];
+  const lastStage = stages[stages.length - 1];
+  const paymentPeriod =
+    firstStage
+      ? `${firstStage.period_start} – ${lastStage?.period_end ?? firstStage.period_end}`
+      : "—";
+  const approvedHours = stages.reduce((sum, s) => sum + (s.approved_hours ?? 0), 0);
+  const totalLoggedHours = stages.reduce((sum, s) => sum + (s.logged_hours ?? 0), 0);
+  const allPaymentConfirmed = stages.length > 0 && stages.every((s) => s.client_payment_confirmed);
+  const allHoursApproved = stages.length > 0 && stages.every((s) => s.hours_approved);
+  const paymentStatus = allPaymentConfirmed ? "paid" : "pending";
+  const bonusStatus = allHoursApproved ? "approved" : "pending";
+  const dateCreated = detail?.created ? formatDate(detail.created) : "—";
+
+  const hoursReview = stages.map((s) => ({
+    period: `${s.period_start} – ${s.period_end}`,
+    stage: s.stage.charAt(0).toUpperCase() + s.stage.slice(1),
+    hoursLogged: `${s.logged_hours}h`,
+  }));
 
   return (
     <SideDrawer onClose={onClose}>
@@ -169,33 +189,25 @@ const FixedBidBonusSideDrawer = ({
                   Overview
                 </h3>
                 <div className="flex flex-col gap-4">
-                  <OverviewRow label="Project">{detail.project || "—"}</OverviewRow>
-                  <OverviewRow label="Project Key">{detail.projectKey || "—"}</OverviewRow>
-                  <OverviewRow label="Project Type">{detail.projectType || "—"}</OverviewRow>
-                  <OverviewRow label="Bonus Stage">{detail.bonusStage || "—"}</OverviewRow>
-                  <OverviewRow label="Payment Percentage">{detail.paymentPercentage || "—"}</OverviewRow>
-                  <OverviewRow label="Payment Period">{detail.paymentPeriod || "—"}</OverviewRow>
-                  <OverviewRow label="Approved Hours">{detail.approvedHours || "—"}</OverviewRow>
-                  <OverviewRow label="Total Logged Hours">{detail.totalLoggedHours || "—"}</OverviewRow>
+                  <OverviewRow label="Project">{project}</OverviewRow>
+                  <OverviewRow label="Project Key">{projectKey}</OverviewRow>
+                  <OverviewRow label="Project Type">{projectType}</OverviewRow>
+                  <OverviewRow label="Bonus Stage">{bonusStage}</OverviewRow>
+                  <OverviewRow label="Payment Percentage">{paymentPercentage}</OverviewRow>
+                  <OverviewRow label="Payment Period">{paymentPeriod}</OverviewRow>
+                  <OverviewRow label="Approved Hours">{approvedHours}h</OverviewRow>
+                  <OverviewRow label="Total Logged Hours">{totalLoggedHours}h</OverviewRow>
                   <OverviewRow label="Payment Status">
-                    <span className={statusBadge(detail.paymentStatus)}>
-                      {statusLabel(detail.paymentStatus)}
+                    <span className={statusBadge(paymentStatus)}>
+                      {statusLabel(paymentStatus)}
                     </span>
                   </OverviewRow>
                   <OverviewRow label="Bonus Status">
-                    <span className={statusBadge(detail.bonusStatus)}>
-                      {statusLabel(detail.bonusStatus)}
+                    <span className={statusBadge(bonusStatus)}>
+                      {statusLabel(bonusStatus)}
                     </span>
                   </OverviewRow>
-                  <OverviewRow label="Created By">
-                    <span className="flex items-center gap-2">
-                      <span className="w-5 h-5 rounded-full bg-[#26547C] text-white text-[10px] font-semibold flex items-center justify-center flex-shrink-0">
-                        {getInitials(detail.createdBy)}
-                      </span>
-                      {detail.createdBy}
-                    </span>
-                  </OverviewRow>
-                  <OverviewRow label="Date created">{detail.dateCreated || "—"}</OverviewRow>
+                  <OverviewRow label="Date created">{dateCreated}</OverviewRow>
                 </div>
               </section>
 
@@ -222,21 +234,21 @@ const FixedBidBonusSideDrawer = ({
                       </tr>
                     </thead>
                     <tbody>
-                      {detail.hoursReview.map((row, i) => (
+                      {hoursReview.map((row, i) => (
                         <tr key={i} className="border-t border-[#E3E3E5]">
                           <td className="px-4 py-3 text-[#2F2F33]">{row.period}</td>
                           <td className="px-4 py-3 text-[#2F2F33]">{row.stage}</td>
                           <td className="px-4 py-3 text-[#2F2F33]">{row.hoursLogged}</td>
                         </tr>
                       ))}
-                      {detail.hoursReview.length > 0 && (
+                      {hoursReview.length > 0 && (
                         <tr className="border-t border-[#E3E3E5] bg-[#F7F7F7]">
                           <td className="px-4 py-3 text-xs font-semibold text-[#2F2F33]">
                             Total
                           </td>
                           <td className="px-4 py-3" />
                           <td className="px-4 py-3 text-xs font-semibold text-[#2F2F33]">
-                            {totalHours}
+                            {totalLoggedHours}h
                           </td>
                         </tr>
                       )}
@@ -246,6 +258,16 @@ const FixedBidBonusSideDrawer = ({
               </section>
             </>
           ) : null}
+        </div>
+
+        {/* Footer */}
+        <div className="flex-shrink-0 flex items-center justify-end gap-3 px-6 py-4 border-t border-[#E3E3E5] bg-white">
+          <Button variant="secondary" onButtonClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" onButtonClick={() => {}}>
+            Confirm Bonus
+          </Button>
         </div>
       </div>
     </SideDrawer>
