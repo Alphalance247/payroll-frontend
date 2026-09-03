@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { Search, SlidersHorizontal } from "lucide-react";
+import { Search, SlidersHorizontal, Check } from "lucide-react";
 import DashboardLayout from "@/app/common/DashBoardLayout";
 import Heading from "@/app/common/heading";
 import Button from "@/app/common/Button";
@@ -10,9 +10,12 @@ import LoadingState from "@/app/common/loadingState";
 import ErrorFetch from "@/app/common/errorFetch";
 import BonusEmptyState from "@/app/components/Bonus/bonusEmptyState";
 import AddFixedBonusModal from "@/app/components/bonuses/addFixedBonusModal";
+import DeleteFixedBonusModal from "@/app/components/bonuses/deleteFixedBonusModal";
+import EditFixedBonusModal from "@/app/components/bonuses/editFixedBonusModal";
 import FixedBidBonusSideDrawer from "@/app/common/sideDrawer/fixedBidBonusSideDrawer";
 import type { FixedBidDrawerData } from "@/app/common/sideDrawer/fixedBidBonusSideDrawer";
 import { useFixedBonuses } from "@/app/hooks/useQueries/bonuses/useFixedBonuses";
+import type { FixedBonus } from "@/app/hooks/useQueries/bonuses/useFixedBonuses";
 
 function getInitials(name: string) {
   return name
@@ -45,6 +48,12 @@ const FixedBidBonusPage = () => {
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [drawerData, setDrawerData] = useState<FixedBidDrawerData | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{
+    id: number;
+    name: string;
+    stages: ("start" | "mid" | "end")[];
+  } | null>(null);
+  const [editRecord, setEditRecord] = useState<FixedBonus | null>(null);
 
   const { data, isLoading, isError, refetch } = useFixedBonuses(page, pageSize);
 
@@ -110,6 +119,48 @@ const FixedBidBonusPage = () => {
               Filter
             </button>
           </div>
+
+          {/* Bulk action toolbar */}
+          {selectedIds.length > 0 && (
+            <div className="flex items-center gap-1 px-6 py-3 border-b border-[#E3E3E5] bg-white">
+              <button
+                type="button"
+                onClick={() => setSelectedIds([])}
+                className="flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium text-[#2F2F33] hover:bg-[#F7F7F7] transition-colors"
+              >
+                <Check size={14} strokeWidth={2} />
+                Clear {selectedIds.length} selected
+              </button>
+
+              <div className="w-px h-4 bg-[#E3E3E5] mx-1" />
+
+              <button
+                type="button"
+                className="flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium text-[#2F2F33] hover:bg-[#F7F7F7] transition-colors"
+              >
+                <Check size={14} strokeWidth={2} />
+                Approve bonus
+              </button>
+
+              <div className="w-px h-4 bg-[#E3E3E5] mx-1" />
+
+              {/* <button
+                type="button"
+                className="flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium text-[#D92D20] hover:bg-[#FFF1F0] transition-colors"
+                onClick={() => {
+                  // Handle single delete action here
+                  setDeleteTarget({
+                    id: record.id,
+                    name: record.employee.fullname,
+                    stages: (record.stages ?? []).map((s) => s.stage),
+                  });
+                }}
+              >
+                <Trash2 size={14} strokeWidth={2} />
+                Delete bonus
+              </button> */}
+            </div>
+          )}
 
           {isLoading ? (
             <LoadingState message="Loading fixed bonuses..." />
@@ -258,13 +309,7 @@ const FixedBidBonusPage = () => {
                             {allPaymentConfirmed ? "Paid" : "Pending"}
                           </span>
                         </td>
-                        {/* <td className="px-4 py-4">
-                          <span
-                            className={`${BADGE_BASE} ${bonusStatusStyle(allHoursApproved)}`}
-                          >
-                            {allHoursApproved ? "Approved" : "Pending"}
-                          </span>
-                        </td> */}
+
                         <td className="px-4 py-4 text-sm">
                           <TableActionMenu
                             items={[
@@ -276,8 +321,22 @@ const FixedBidBonusPage = () => {
                                     employeeName: record.employee.fullname,
                                   }),
                               },
-                              { label: "Edit", onClick: () => {} },
-                              { label: "Delete", onClick: () => {} },
+                              {
+                                label: "Edit",
+                                onClick: () => setEditRecord(record),
+                              },
+                              {
+                                label: "Delete",
+                                onClick: () =>
+                                  setDeleteTarget({
+                                    id: record.id,
+                                    name: record.employee.fullname,
+                                    stages: (record.stages ?? []).map(
+                                      (s) => s.stage,
+                                    ),
+                                  }),
+                                variant: "danger",
+                              },
                             ]}
                           />
                         </td>
@@ -314,6 +373,26 @@ const FixedBidBonusPage = () => {
         onClose={() => setAddModalOpen(false)}
         onSuccess={() => setAddModalOpen(false)}
       />
+
+      {deleteTarget && (
+        <DeleteFixedBonusModal
+          isOpen
+          bonusId={deleteTarget.id}
+          employeeName={deleteTarget.name}
+          stages={deleteTarget.stages}
+          onClose={() => setDeleteTarget(null)}
+          onSuccess={() => setDeleteTarget(null)}
+        />
+      )}
+
+      {editRecord && (
+        <EditFixedBonusModal
+          isOpen
+          record={editRecord}
+          onClose={() => setEditRecord(null)}
+          onSuccess={() => setEditRecord(null)}
+        />
+      )}
     </DashboardLayout>
   );
 };

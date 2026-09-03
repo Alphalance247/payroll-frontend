@@ -1,22 +1,139 @@
 "use client";
 import { useState } from "react";
-import { ChevronDown, Calendar } from "lucide-react";
+import { ChevronDown, ChevronUp, Calendar } from "lucide-react";
 import ModalOverlay from "@/app/common/modal/modal";
 import Button from "@/app/common/Button";
 import { useTempoJiraProject } from "@/app/hooks/useQueries/bonuses/useTempoJiraProject";
 import { useEmployeeListData } from "@/app/hooks/useQueries/useEmployeeData";
 import { useCreateFixedBonus } from "@/app/hooks/useQueries/bonuses/useCreateFixedBonus";
+import { toast } from "react-hot-toast";
 
-export interface FixedBonusFormData {
-  employeeId: string;
-  project: string;
-  projectId: string;
-  projectKey: string;
-  bonusStage: string;
-  paymentPercentage: string;
-  approvedHours: string;
-  paymentPeriod: string;
-  notes: string;
+interface StageData {
+  period_start: string;
+  period_end: string;
+  percent: string;
+  approved_hours: string;
+}
+
+const EMPTY_STAGE: StageData = {
+  period_start: "",
+  period_end: "",
+  percent: "",
+  approved_hours: "",
+};
+
+type StageName = "start" | "mid" | "end";
+
+const STAGE_LABELS: Record<StageName, string> = {
+  start: "Start",
+  mid: "Mid",
+  end: "End",
+};
+
+const INPUT_CLASS =
+  "w-full px-3 py-2 border border-[#E3E3E5] rounded-lg text-sm text-[#2F2F33] bg-white focus:outline-none focus:ring-1 focus:ring-[#E37915] focus:border-[#E37915] placeholder:text-[#A1A1AA]";
+
+const LABEL_CLASS = "block text-xs font-medium text-[#71717A] mb-1.5";
+
+interface StageSectionProps {
+  name: StageName;
+  data: StageData;
+  isOpen: boolean;
+  onToggle: () => void;
+  onFieldChange: (field: keyof StageData, value: string) => void;
+}
+
+function StageSection({
+  name,
+  data,
+  isOpen,
+  onToggle,
+  onFieldChange,
+}: StageSectionProps) {
+  return (
+    <div className="border border-[#E3E3E5] rounded-lg overflow-hidden">
+      <button
+        type="button"
+        onClick={onToggle}
+        className="w-full flex items-center justify-between px-4 py-3 bg-white hover:bg-[#F7F7F7] transition-colors"
+      >
+        <span className="text-sm font-medium text-[#2F2F33]">
+          {STAGE_LABELS[name]}
+        </span>
+        {isOpen ? (
+          <ChevronUp size={16} className="text-[#71717A]" />
+        ) : (
+          <ChevronDown size={16} className="text-[#71717A]" />
+        )}
+      </button>
+
+      {isOpen && (
+        <div className="px-4 pb-4 pt-3 flex flex-col gap-4 border-t border-[#E3E3E5]">
+          {/* Start date + End date */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={LABEL_CLASS}>Start date</label>
+              <div className="relative">
+                <Calendar
+                  size={14}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-[#71717A] pointer-events-none"
+                />
+                <input
+                  type="date"
+                  value={data.period_start}
+                  onChange={(e) =>
+                    onFieldChange("period_start", e.target.value)
+                  }
+                  className={`${INPUT_CLASS} pl-8`}
+                />
+              </div>
+            </div>
+            <div>
+              <label className={LABEL_CLASS}>End date</label>
+              <div className="relative">
+                <Calendar
+                  size={14}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-[#71717A] pointer-events-none"
+                />
+                <input
+                  type="date"
+                  value={data.period_end}
+                  onChange={(e) => onFieldChange("period_end", e.target.value)}
+                  className={`${INPUT_CLASS} pl-8`}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Payment Percentage */}
+          <div>
+            <label className={LABEL_CLASS}>Payment Percentage</label>
+            <input
+              type="text"
+              value={data.percent}
+              onChange={(e) => onFieldChange("percent", e.target.value)}
+              placeholder="e.g. 20"
+              className={INPUT_CLASS}
+            />
+          </div>
+
+          {/* Approved Hours */}
+          <div>
+            <label className={LABEL_CLASS}>Approved Hours</label>
+            <input
+              type="text"
+              value={data.approved_hours}
+              onChange={(e) => onFieldChange("approved_hours", e.target.value)}
+              placeholder="e.g. 20"
+              className={INPUT_CLASS}
+            />
+          </div>
+
+          {/* Notes/Reason — only on Start */}
+        </div>
+      )}
+    </div>
+  );
 }
 
 interface AddFixedBonusModalProps {
@@ -25,33 +142,33 @@ interface AddFixedBonusModalProps {
   onSuccess?: () => void;
 }
 
-const EMPTY_FORM: FixedBonusFormData = {
-  employeeId: "",
-  project: "",
-  projectId: "",
-  projectKey: "",
-  bonusStage: "",
-  paymentPercentage: "",
-  approvedHours: "",
-  paymentPeriod: "",
-  notes: "",
-};
-
-const BONUS_STAGE_OPTIONS = ["Start", "Mid", "End"];
-
 export default function AddFixedBonusModal({
   isOpen,
   onClose,
   onSuccess,
 }: AddFixedBonusModalProps) {
-  const [form, setForm] = useState<FixedBonusFormData>(EMPTY_FORM);
+  const [employeeId, setEmployeeId] = useState("");
+  const [projectId, setProjectId] = useState("");
+  const [projectKey, setProjectKey] = useState("");
+  const [projectName, setProjectName] = useState("");
+  const [notes, setNotes] = useState("");
+  const [stages, setStages] = useState<Record<StageName, StageData>>({
+    start: { ...EMPTY_STAGE },
+    mid: { ...EMPTY_STAGE },
+    end: { ...EMPTY_STAGE },
+  });
+  const [openStages, setOpenStages] = useState<Record<StageName, boolean>>({
+    start: true,
+    mid: false,
+    end: false,
+  });
   const [createAnother, setCreateAnother] = useState(false);
 
   const { data: projectsData } = useTempoJiraProject();
   const { data: employeesData } = useEmployeeListData();
   const { mutate, isPending } = useCreateFixedBonus(() => {
     if (createAnother) {
-      setForm(EMPTY_FORM);
+      resetForm();
     } else {
       handleClose();
       onSuccess?.();
@@ -63,71 +180,81 @@ export default function AddFixedBonusModal({
   const projects = projectsData?.data ?? [];
   const employees = employeesData?.employees ?? [];
 
-  const set =
-    (field: keyof FixedBonusFormData) =>
-    (
-      e: React.ChangeEvent<
-        HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
-      >,
-    ) =>
-      setForm((f) => ({ ...f, [field]: e.target.value }));
-
-  const handleProjectChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const selectedId = e.target.value;
-    const project = projects.find((p) => p.id === selectedId);
-    setForm((f) => ({
-      ...f,
-      project: project?.name ?? "",
-      projectId: project?.id ?? "",
-      projectKey: project?.key ?? "",
-    }));
-  };
-
-  const handleSubmit = () => {
-    if (!form.employeeId || !form.projectId || !form.bonusStage) return;
-
-    const percent = parseFloat(form.paymentPercentage) || 0;
-    const stage = form.bonusStage.toLowerCase() as "start" | "mid" | "end";
-    const start_percent = stage === "start" ? percent : 0;
-    const mid_percent = stage === "mid" ? percent : 0;
-    const end_percent = stage === "end" ? percent : 0;
-
-    const period_start = form.paymentPeriod ? `${form.paymentPeriod}-01` : "";
-    const period_end = form.paymentPeriod ? `${form.paymentPeriod}-01` : "";
-
-    mutate({
-      employee: form.employeeId,
-      project_id: form.projectId,
-      project_key: form.projectKey,
-      project_name: form.project,
-      account_id: "",
-      account_key: "",
-      account_name: "",
-      reason: form.notes,
-      pay_deno: 1,
-      start_percent,
-      mid_percent,
-      end_percent,
-      stages: [
-        {
-          stage,
-          percent,
-          period_start,
-          period_end,
-          approved_hours: parseFloat(form.approvedHours) || 0,
-        },
-      ],
+  const resetForm = () => {
+    setEmployeeId("");
+    setProjectId("");
+    setProjectKey("");
+    setProjectName("");
+    setNotes("");
+    setStages({
+      start: { ...EMPTY_STAGE },
+      mid: { ...EMPTY_STAGE },
+      end: { ...EMPTY_STAGE },
     });
+    setOpenStages({ start: true, mid: false, end: false });
   };
 
   const handleClose = () => {
-    setForm(EMPTY_FORM);
+    resetForm();
     setCreateAnother(false);
     onClose();
   };
 
-  const inputClass =
-    "w-full px-3 py-2 border border-[#E3E3E5] rounded-lg text-sm text-[#2F2F33] bg-white focus:outline-none focus:ring-1 focus:ring-[#E37915] focus:border-[#E37915] placeholder:text-[#A1A1AA]";
+  const handleProjectChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const selected = projects.find((p) => p.id === e.target.value);
+    setProjectId(selected?.id ?? "");
+    setProjectKey(selected?.key ?? "");
+    setProjectName(selected?.name ?? "");
+  };
+
+  const handleStageFieldChange = (
+    stage: StageName,
+    field: keyof StageData,
+    value: string,
+  ) => {
+    setStages((prev) => ({
+      ...prev,
+      [stage]: { ...prev[stage], [field]: value },
+    }));
+  };
+
+  const toggleStage = (stage: StageName) =>
+    setOpenStages((prev) => ({ ...prev, [stage]: !prev[stage] }));
+
+  const handleSubmit = () => {
+    if (!employeeId || !projectId) return;
+
+    const totalPercent =
+      (parseFloat(stages.start.percent) || 0) +
+      (parseFloat(stages.mid.percent) || 0) +
+      (parseFloat(stages.end.percent) || 0);
+
+    if (totalPercent !== 100) {
+      toast.error(
+        `Stage percentages must add up to 100%. Current total: ${totalPercent}%`,
+      );
+      return;
+    }
+
+    mutate({
+      employee: employeeId,
+      project_id: projectId,
+      project_key: projectKey,
+      project_name: projectName,
+      reason: notes,
+      pay_deno: 1,
+      start_percent: parseFloat(stages.start.percent) || 0,
+      mid_percent: parseFloat(stages.mid.percent) || 0,
+      end_percent: parseFloat(stages.end.percent) || 0,
+      stages: (["start", "mid", "end"] as StageName[]).map((s) => ({
+        stage: s,
+        period_start: stages[s].period_start,
+        period_end: stages[s].period_end,
+        percent: parseFloat(stages[s].percent) || 0,
+        approved_hours: parseFloat(stages[s].approved_hours) || 0,
+      })),
+    });
+  };
 
   const readonlyInputClass =
     "w-full px-3 py-2 border border-[#E3E3E5] rounded-lg text-sm text-[#71717A] bg-[#F1F1F2] focus:outline-none cursor-default";
@@ -135,10 +262,7 @@ export default function AddFixedBonusModal({
   const selectClass =
     "w-full px-3 py-2 border border-[#E3E3E5] rounded-lg text-sm text-[#2F2F33] bg-white appearance-none focus:outline-none focus:ring-1 focus:ring-[#E37915] focus:border-[#E37915] cursor-pointer";
 
-  const labelClass = "block text-sm font-medium text-[#2F2F33] mb-1.5";
-
-  const canSubmit =
-    !!form.employeeId && !!form.projectId && !!form.bonusStage && !isPending;
+  const topLabelClass = "block text-sm font-medium text-[#2F2F33] mb-1.5";
 
   return (
     <ModalOverlay onClose={handleClose}>
@@ -155,16 +279,18 @@ export default function AddFixedBonusModal({
 
         {/* Scrollable body */}
         <div className="px-6 py-5 space-y-4 overflow-y-auto flex-1">
-          {/* Select employee */}
+          {/* Employee */}
           <div>
-            <label className={labelClass}>Select employee</label>
+            <label className={topLabelClass}>Select employee</label>
             <div className="relative">
               <select
-                value={form.employeeId}
-                onChange={set("employeeId")}
+                value={employeeId}
+                onChange={(e) => setEmployeeId(e.target.value)}
                 className={selectClass}
               >
-                <option value="" disabled>Select an employee</option>
+                <option value="" disabled>
+                  Select an employee
+                </option>
                 {employees.map((emp) => (
                   <option key={emp.id} value={emp.id}>
                     {emp.fullname}
@@ -180,14 +306,16 @@ export default function AddFixedBonusModal({
 
           {/* Project */}
           <div>
-            <label className={labelClass}>Project</label>
+            <label className={topLabelClass}>Project</label>
             <div className="relative">
               <select
-                value={form.projectId}
+                value={projectId}
                 onChange={handleProjectChange}
                 className={selectClass}
               >
-                <option value="" disabled>Select a project</option>
+                <option value="" disabled>
+                  Select a project
+                </option>
                 {projects.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
@@ -201,100 +329,50 @@ export default function AddFixedBonusModal({
             </div>
           </div>
 
-          {/* Project ID — auto-filled from project selection */}
+          {/* Project ID — auto-filled */}
           <div>
-            <label className={labelClass}>Project ID</label>
+            <label className={topLabelClass}>Project ID</label>
             <input
               type="text"
-              value={form.projectId}
+              value={projectId}
               readOnly
               className={readonlyInputClass}
             />
           </div>
 
-          {/* Project Key — auto-filled from project selection */}
+          {/* Project Key — auto-filled */}
           <div>
-            <label className={labelClass}>Project Key</label>
+            <label className={topLabelClass}>Project Key</label>
             <input
               type="text"
-              value={form.projectKey}
+              value={projectKey}
               readOnly
               className={readonlyInputClass}
             />
           </div>
 
-          {/* Bonus Stage */}
-          <div>
-            <label className={labelClass}>Bonus Stage</label>
-            <div className="relative">
-              <select
-                value={form.bonusStage}
-                onChange={set("bonusStage")}
-                className={selectClass}
-              >
-                <option value="" disabled>Select a stage</option>
-                {BONUS_STAGE_OPTIONS.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                size={16}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#71717A] pointer-events-none"
-              />
-            </div>
-          </div>
-
-          {/* Payment Percentage */}
-          <div>
-            <label className={labelClass}>Payment Percentage</label>
-            <input
-              type="text"
-              value={form.paymentPercentage}
-              onChange={set("paymentPercentage")}
-              placeholder="e.g. 20%"
-              className={inputClass}
+          {/* Stage accordions */}
+          {(["start", "mid", "end"] as StageName[]).map((name) => (
+            <StageSection
+              key={name}
+              name={name}
+              data={stages[name]}
+              isOpen={openStages[name]}
+              onToggle={() => toggleStage(name)}
+              onFieldChange={(field, value) =>
+                handleStageFieldChange(name, field, value)
+              }
             />
-          </div>
+          ))}
 
-          {/* Approved Hours */}
           <div>
-            <label className={labelClass}>Approved Hours</label>
-            <input
-              type="text"
-              value={form.approvedHours}
-              onChange={set("approvedHours")}
-              placeholder="e.g. 20"
-              className={inputClass}
-            />
-          </div>
-
-          {/* Payment Period */}
-          <div>
-            <label className={labelClass}>Payment Period</label>
-            <div className="relative">
-              <Calendar
-                size={16}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-[#71717A] pointer-events-none"
-              />
-              <input
-                type="month"
-                value={form.paymentPeriod}
-                onChange={set("paymentPeriod")}
-                className={`${inputClass} pl-9`}
-              />
-            </div>
-          </div>
-
-          {/* Notes / Reason */}
-          <div>
-            <label className={labelClass}>Notes/Reason</label>
+            <label className={LABEL_CLASS}>Notes/Reason</label>
             <textarea
-              value={form.notes}
-              onChange={set("notes")}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
               rows={4}
-              className={`${inputClass} resize-none`}
+              required
+              className={`${INPUT_CLASS} resize-none`}
             />
           </div>
         </div>
@@ -322,7 +400,8 @@ export default function AddFixedBonusModal({
             <Button
               variant="primary"
               onButtonClick={handleSubmit}
-              disabled={!canSubmit}
+              className={`${!employeeId || !projectId || isPending || !notes ? "opacity-50 cursor-not-allowed" : ""}`}
+              disabled={!employeeId || !projectId || isPending || !notes}
             >
               {isPending ? "Creating..." : "Create Bonus"}
             </Button>

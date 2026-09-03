@@ -16,9 +16,6 @@ export interface CreateFixedBonusPayload {
   project_id: string;
   project_key: string;
   project_name: string;
-  account_id: string;
-  account_key: string;
-  account_name: string;
   reason: string;
   pay_deno: number;
   start_percent: number;

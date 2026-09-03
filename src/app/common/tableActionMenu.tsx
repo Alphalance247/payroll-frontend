@@ -26,7 +26,7 @@ export interface TableActionMenuProps {
 
 const variantClass: Record<NonNullable<ActionMenuItem["variant"]>, string> = {
   default: "text-[#2F2F33]",
-  danger: "text-[#D42626]",
+  danger: "text-[#D92D20]",
   warning: "text-[#CF6E13]",
 };
 
