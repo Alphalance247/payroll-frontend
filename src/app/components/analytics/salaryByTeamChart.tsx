@@ -70,7 +70,7 @@ const SalaryByTeamChart = () => {
               tickLine={false}
               axisLine={false}
               interval={0}
-              height={40}
+              height={68}
               tick={<TeamAxisTick />}
             />
             <YAxis

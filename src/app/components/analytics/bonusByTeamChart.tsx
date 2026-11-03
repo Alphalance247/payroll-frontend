@@ -70,7 +70,7 @@ const BonusByTeamChart = () => {
               tickLine={false}
               axisLine={false}
               interval={0}
-              height={40}
+              height={58}
               tick={<TeamAxisTick />}
             />
             <YAxis

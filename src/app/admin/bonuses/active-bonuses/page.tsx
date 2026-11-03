@@ -1,5 +1,6 @@
 "use client";
 import DashboardLayout from "@/app/common/DashBoardLayout";
+import ProtectedRoute from "@/app/common/protectedRoute";
 import AwaitingApproval from "@/app/components/bonuses/awaitingApproval";
 import DisburseModal from "@/app/components/bonuses/disbureModal";
 import { useState } from "react";
@@ -12,6 +13,7 @@ const ReviewQueuePage = () => {
   ];
 
   return (
+    // <ProtectedRoute>
     <DashboardLayout>
       <main className="py-4 md:py-6 lg:py-10 overflow-y-scroll px-10 relative">
         <div className="flex gap-x-5 items-center border-b border-[#E4E7EC] mb-6">
@@ -34,6 +36,7 @@ const ReviewQueuePage = () => {
         {activeTab === "Ready for Disbursement" && <DisburseModal />}
       </main>
     </DashboardLayout>
+    // </ProtectedRoute>
   );
 };
 
