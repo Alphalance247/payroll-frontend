@@ -124,6 +124,11 @@ const Sidebar = () => {
               text: "Active Bonuses",
             },
 
+            // {
+            //   link: "/admin/bonuses/fixed-bid-bonus",
+            //   text: "Fixed Bid Bonus",
+            // },
+
             ...(user?.role === "super_admin"
               ? [
                   {
@@ -135,6 +140,10 @@ const Sidebar = () => {
             {
               link: "/admin/bonuses",
               text: "Bonus History",
+            },
+            {
+              link: "/admin/bonuses/tempo-account-project",
+              text: "Tempo Account Project",
             },
           ],
         },
