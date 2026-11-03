@@ -28,6 +28,10 @@ interface clientHoursByProject {
   project_id: string;
   project_key: string;
   project_name: string;
+  account_key: string;
+  account_name: string;
+  account_id: string;
+  client_type: string;
 }
 
 export interface BonusDetail {
@@ -53,7 +57,12 @@ export interface BonusDetail {
   timesheet_met: boolean;
   created: string;
   updated: string;
-  employee: number;
+  client_bonus_rate: string;
+  employee: {
+    id: number;
+    fullname: string;
+    rate: string;
+  };
   payslip: number;
   pay_deno: string;
   approved_by: number;

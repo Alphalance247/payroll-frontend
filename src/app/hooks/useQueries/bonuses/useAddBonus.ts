@@ -11,7 +11,7 @@ export interface AddBonusPayload {
   paid: boolean;
   date_paid?: string;
   pay_deno: number | string;
-  employee: number;
+  employee: string;
 }
 
 const addBonus = async (payload: AddBonusPayload) => {

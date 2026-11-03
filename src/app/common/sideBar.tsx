@@ -25,6 +25,7 @@ import { FaRegUser } from "react-icons/fa6";
 import { HiOutlineClipboardCheck } from "react-icons/hi";
 import { Search } from "lucide-react";
 import { LuGift } from "react-icons/lu";
+import { useAuth } from "../context/authContext";
 
 interface dropDownText {
   link: string;
@@ -49,6 +50,9 @@ const SIDEBAR_STORAGE_KEY = "sidebar_open_dropdown";
 const Sidebar = () => {
   const pathname = usePathname();
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+
+  const { user } = useAuth();
+  console.log("User from Sidebar:", user?.role); // Log the user object to check its structure
 
   useEffect(() => {
     try {
@@ -104,10 +108,10 @@ const Sidebar = () => {
               link: "/admin/payroll-history",
               text: "Payroll History",
             },
-            {
-              link: "/admin/bonus",
-              text: "Bonus",
-            },
+            // {
+            //   link: "/admin/bonus",
+            //   text: "Bonus",
+            // },
           ],
         },
         {
@@ -129,11 +133,14 @@ const Sidebar = () => {
               text: "Fixed Bid Bonus",
             },
 
-            {
-              link: "/admin/bonuses/pending-approval",
-              text: "Pending Approval",
-            },
-
+            ...(user?.role === "super_admin"
+              ? [
+                  {
+                    link: "/admin/bonuses/pending-approval",
+                    text: "Pending Approval",
+                  },
+                ]
+              : []),
             {
               link: "/admin/bonuses",
               text: "Bonus History",
