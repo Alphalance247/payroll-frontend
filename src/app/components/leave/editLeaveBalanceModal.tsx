@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import ModalOverlay from "@/app/common/modal/modal";
 
@@ -7,21 +7,35 @@ interface EditLeaveBalanceModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (totalBalance: string, currentBalance: string) => void;
+  initialTotalBalance?: string;
+  initialCurrentBalance?: string;
+  isSaving?: boolean;
 }
 
 const EditLeaveBalanceModal = ({
   isOpen,
   onClose,
   onSave,
+  initialTotalBalance = "",
+  initialCurrentBalance = "",
+  isSaving = false,
 }: EditLeaveBalanceModalProps) => {
-  const [totalBalance, setTotalBalance] = useState("");
-  const [currentBalance, setCurrentBalance] = useState("");
+  const [totalBalance, setTotalBalance] = useState(initialTotalBalance);
+  const [currentBalance, setCurrentBalance] = useState(initialCurrentBalance);
+
+  // Re-prefill from the latest balance every time the modal opens, rather
+  // than only on first mount.
+  useEffect(() => {
+    if (isOpen) {
+      setTotalBalance(initialTotalBalance);
+      setCurrentBalance(initialCurrentBalance);
+    }
+  }, [isOpen, initialTotalBalance, initialCurrentBalance]);
 
   if (!isOpen) return null;
 
   const handleClose = () => {
-    setTotalBalance("");
-    setCurrentBalance("");
+    if (isSaving) return;
     onClose();
   };
 
@@ -30,13 +44,13 @@ const EditLeaveBalanceModal = ({
       toast.error("Please fill in both leave balance fields.");
       return;
     }
+    // Success/error feedback and closing the modal are driven by the actual
+    // mutation result, handled by the caller — not assumed here.
     onSave(totalBalance.trim(), currentBalance.trim());
-    toast.success("Leave balance updated.");
-    handleClose();
   };
 
   return (
-    <ModalOverlay onClose={handleClose}>
+    <ModalOverlay onClose={isSaving ? () => {} : handleClose}>
       <div
         className="relative z-50 w-[500px] max-w-full bg-white rounded-lg shadow-xl flex flex-col"
         onClick={(e) => e.stopPropagation()}
@@ -80,16 +94,18 @@ const EditLeaveBalanceModal = ({
           <button
             type="button"
             onClick={handleClose}
-            className="px-6 py-2 bg-white border border-[#E3E3E5] rounded-md text-sm font-semibold text-[#2F2F33] hover:bg-[#F7F7F7] transition-colors"
+            disabled={isSaving}
+            className="px-6 py-2 bg-white border border-[#E3E3E5] rounded-md text-sm font-semibold text-[#2F2F33] hover:bg-[#F7F7F7] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={handleSave}
-            className="px-6 py-2 bg-[#E37915] rounded-md text-sm font-semibold text-white hover:bg-[#CF6E13] transition-colors"
+            disabled={isSaving}
+            className="px-6 py-2 bg-[#E37915] rounded-md text-sm font-semibold text-white hover:bg-[#CF6E13] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Make changes
+            {isSaving ? "Saving…" : "Make changes"}
           </button>
         </div>
       </div>

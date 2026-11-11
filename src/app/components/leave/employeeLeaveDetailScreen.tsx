@@ -1,36 +1,27 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, ChevronLeft } from "lucide-react";
+import toast from "react-hot-toast";
 import EditLeaveBalanceModal from "./editLeaveBalanceModal";
 import RaiseLeaveRequestModal from "./raiseLeaveRequestModal";
-
-type LeaveStatus = "approved" | "pending" | "rejected";
-
-interface LeaveHistoryRow {
-  leaveType: string;
-  dates: string;
-  days: number;
-  currentBalance: string;
-  status: LeaveStatus;
-  approvedByName: string;
-  availableBalance: string;
-}
+import LoadingState from "@/app/common/loadingState";
+import ErrorFetch from "@/app/common/errorFetch";
+import { getInitials } from "@/app/utils/getInitials";
+import { useLeaveRequestDetail } from "@/app/hooks/useQueries/leave/useLeaveRequestDetail";
+import {
+  useEmployeeLeaveBalance,
+  useUpdateLeaveBalance,
+  type BalanceHistoryEntry,
+} from "@/app/hooks/useQueries/leave/useLeaveBalance";
 
 interface EmployeeLeaveProfile {
   id: number;
   name: string;
-  currentRequest: {
-    label: string;
-    status: LeaveStatus;
-    dateRange: [string, string];
-    approvedByName: string;
-  } | null;
-  history: LeaveHistoryRow[];
 }
 
 const STATUS_CONFIG: Record<
-  LeaveStatus,
+  string,
   { label: string; bg: string; text: string }
 > = {
   approved: { label: "Approved", bg: "#E9F9EF", text: "#1FB356" },
@@ -38,109 +29,49 @@ const STATUS_CONFIG: Record<
   rejected: { label: "Rejected", bg: "#FDEBEB", text: "#D42626" },
 };
 
-const getInitials = (name: string) =>
-  name
-    .split(" ")
-    .slice(0, 2)
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase();
+// Falls back to a neutral badge instead of crashing if the API ever sends a
+// status string we don't have a style for yet.
+const getStatusConfig = (status: string) =>
+  STATUS_CONFIG[status] ?? {
+    label: status || "Unknown",
+    bg: "#F1F1F2",
+    text: "#71717A",
+  };
 
 const getEmailFromName = (name: string) =>
   `${name.replace(/\s+/g, "").toLowerCase()}@gmail.com`;
 
-// Dummy per-employee leave profiles, keyed by the same ids used in
-// leaveManagementTable.tsx / leaveHistoryTable.tsx — swap for the real
-// employee-leave-detail endpoint once it's confirmed.
 const EMPLOYEE_PROFILES: Record<number, EmployeeLeaveProfile> = {
-  1: {
-    id: 1,
-    name: "Lanre Ademoye",
-    currentRequest: {
-      label: "Sick leave (10.5h)",
-      status: "pending",
-      dateRange: ["Mon 14 Oct", "Fri 18 Oct"],
-      approvedByName: "Wale Olojo",
-    },
-    history: buildHistory("Wale Olojo"),
-  },
-  2: {
-    id: 2,
-    name: "Grace Udo",
-    currentRequest: {
-      label: "Annual leave (Vacation) (10.5h)",
-      status: "approved",
-      dateRange: ["Mon 2 Sep", "Fri 6 Sep"],
-      approvedByName: "Adebola Adeyemi",
-    },
-    history: buildHistory("Adebola Adeyemi"),
-  },
-  3: {
-    id: 3,
-    name: "Michael Obi",
-    currentRequest: {
-      label: "Casual leave (8h)",
-      status: "rejected",
-      dateRange: ["Wed 19 Aug", "Wed 19 Aug"],
-      approvedByName: "Wale Olojo",
-    },
-    history: buildHistory("Wale Olojo"),
-  },
-  4: {
-    id: 4,
-    name: "Sarah Chen",
-    currentRequest: {
-      label: "Annual leave (Vacation) (10.5h)",
-      status: "approved",
-      dateRange: ["Mon 8 Jul", "Fri 12 Jul"],
-      approvedByName: "Adebola Adeyemi",
-    },
-    history: buildHistory("Adebola Adeyemi"),
-  },
-  5: {
-    id: 5,
-    name: "Wale Olojo",
-    currentRequest: {
-      label: "Sick leave (10.5h)",
-      status: "approved",
-      dateRange: ["Thu 25 Jun", "Fri 26 Jun"],
-      approvedByName: "Lanre Ademoye",
-    },
-    history: buildHistory("Lanre Ademoye"),
-  },
+  1: { id: 1, name: "Lanre Ademoye" },
+  2: { id: 2, name: "Grace Udo" },
+  3: { id: 3, name: "Michael Obi" },
+  4: { id: 4, name: "Sarah Chen" },
+  5: { id: 5, name: "Wale Olojo" },
 };
 
-function buildHistory(approvedByName: string): LeaveHistoryRow[] {
-  return [
-    {
-      leaveType: "Sick leave",
-      dates: "Oct 14–18",
-      days: 10,
-      currentBalance: "96h 0m (19.6d)",
-      status: "approved",
-      approvedByName,
-      availableBalance: "96h 0m (19.6d)",
-    },
-    {
-      leaveType: "Annual leave",
-      dates: "Sep 2–6",
-      days: 5,
-      currentBalance: "120h 0m (24.4d)",
-      status: "approved",
-      approvedByName,
-      availableBalance: "96h 0m (19.6d)",
-    },
-    {
-      leaveType: "Casual leave",
-      dates: "Aug 19",
-      days: 1,
-      currentBalance: "128h 0m (26d)",
-      status: "rejected",
-      approvedByName,
-      availableBalance: "128h 0m (26d)",
-    },
-  ];
+interface BalanceHistoryRow {
+  id: number;
+  // Leave type, days and status aren't in this endpoint's response yet —
+  // dummy placeholders here until the backend adds them.
+  leaveType: string;
+  dates: string;
+  days: string;
+  currentBalance: string;
+  status: string;
+  approvedByName: string;
+  availableBalance: string;
 }
+
+const toBalanceHistoryRow = (entry: BalanceHistoryEntry): BalanceHistoryRow => ({
+  id: entry.id,
+  leaveType: "Balance adjustment",
+  dates: entry.created_at,
+  days: "—",
+  currentBalance: `${entry.new_balance} days`,
+  status: "approved",
+  approvedByName: entry.adjusted_by,
+  availableBalance: `${entry.previous_balance} days`,
+});
 
 interface EmployeeLeaveDetailScreenProps {
   employeeId: string;
@@ -150,28 +81,40 @@ const EmployeeLeaveDetailScreen = ({
   employeeId,
 }: EmployeeLeaveDetailScreenProps) => {
   const router = useRouter();
+  const {
+    data: leaveRequestDetail,
+    isLoading: isDetailLoading,
+    isError: isDetailError,
+    error: detailError,
+    refetch: refetchDetail,
+  } = useLeaveRequestDetail(employeeId);
+
   const [isEditBalanceOpen, setIsEditBalanceOpen] = useState(false);
   const [isRaiseRequestOpen, setIsRaiseRequestOpen] = useState(false);
-  const profile = EMPLOYEE_PROFILES[Number(employeeId)];
 
-  if (!profile) {
-    return (
-      <div className="flex flex-col gap-4">
-        <button
-          type="button"
-          onClick={() => router.push("/admin/leave-management")}
-          className="flex items-center gap-1 text-sm font-semibold text-[#E37915] hover:text-[#CF6E13] transition-colors w-fit"
-        >
-          <ChevronLeft size={16} strokeWidth={2} />
-          Back
-        </button>
-        <p className="text-sm text-[#71717A]">Employee not found.</p>
-      </div>
-    );
-  }
+  const employeePk = leaveRequestDetail?.employee_pk ?? null;
 
-  const { currentRequest } = profile;
-  const currentStatus = currentRequest ? STATUS_CONFIG[currentRequest.status] : null;
+  const {
+    data: balanceHistoryResponse,
+    isLoading: isBalanceHistoryLoading,
+    isError: isBalanceHistoryError,
+    error: balanceHistoryError,
+    refetch: refetchBalanceHistory,
+  } = useEmployeeLeaveBalance(employeePk);
+
+  const balanceHistory = useMemo(
+    () => (balanceHistoryResponse?.data ?? []).map(toBalanceHistoryRow),
+    [balanceHistoryResponse],
+  );
+
+  const { mutate: updateLeaveBalance, isPending: isSavingBalance } =
+    useUpdateLeaveBalance();
+
+  const dummyProfile = EMPLOYEE_PROFILES[Number(employeeId)];
+  const displayName =
+    leaveRequestDetail?.employee ?? dummyProfile?.name ?? "Employee";
+  const displayEmail =
+    leaveRequestDetail?.employee_email ?? getEmailFromName(displayName);
 
   return (
     <div className="flex flex-col gap-6">
@@ -186,7 +129,7 @@ const EmployeeLeaveDetailScreen = ({
 
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold leading-8 text-[#2F2F33]">
-          {profile.name}
+          {displayName}
         </h1>
         <div className="flex items-center gap-2">
           <button
@@ -206,7 +149,21 @@ const EmployeeLeaveDetailScreen = ({
         </div>
       </div>
 
-      {currentRequest && currentStatus && (
+      {isDetailLoading ? (
+        <LoadingState
+          message="Loading current leave request..."
+          className="py-10"
+        />
+      ) : isDetailError ? (
+        <ErrorFetch
+          message={
+            detailError?.message ||
+            "Error fetching current leave request, please try again."
+          }
+          onRefetch={() => refetchDetail()}
+          smallWindow
+        />
+      ) : leaveRequestDetail ? (
         <div className="p-6 bg-[#F7F7F7] rounded-lg border border-[#E3E3E5] flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <span className="text-xs font-medium uppercase tracking-wide text-[#71717A]">
@@ -214,125 +171,183 @@ const EmployeeLeaveDetailScreen = ({
             </span>
             <div className="flex items-center gap-2">
               <span className="text-base font-medium text-[#2F2F33]">
-                {currentRequest.label}
+                {leaveRequestDetail.leave_type} ({leaveRequestDetail.duration}{" "}
+                day{leaveRequestDetail.duration === 1 ? "" : "s"})
               </span>
               <span
                 className="px-2 py-0.5 rounded-2xl text-xs font-medium"
                 style={{
-                  backgroundColor: currentStatus.bg,
-                  color: currentStatus.text,
+                  backgroundColor: getStatusConfig(leaveRequestDetail.status)
+                    .bg,
+                  color: getStatusConfig(leaveRequestDetail.status).text,
                 }}
               >
-                {currentStatus.label}
+                {leaveRequestDetail.status_label ||
+                  getStatusConfig(leaveRequestDetail.status).label}
               </span>
             </div>
             <div className="flex items-center gap-1 text-base font-normal text-[#71717A]">
-              <span>{currentRequest.dateRange[0]}</span>
+              <span>{leaveRequestDetail.start_date}</span>
               <ArrowRight size={14} strokeWidth={1.5} />
-              <span>{currentRequest.dateRange[1]}</span>
+              <span>{leaveRequestDetail.end_date}</span>
             </div>
           </div>
           <p className="text-sm font-normal text-[#71717A]">
-            {currentRequest.status === "pending"
-              ? `This leave request is awaiting approval from ${currentRequest.approvedByName}`
-              : `This leave request was ${currentRequest.status} by ${currentRequest.approvedByName}`}
+            {leaveRequestDetail.status === "pending"
+              ? `This leave request is awaiting approval${
+                  leaveRequestDetail.approved_by
+                    ? ` from ${leaveRequestDetail.approved_by}`
+                    : ""
+                }`
+              : `This leave request was ${leaveRequestDetail.status}${
+                  leaveRequestDetail.approved_by
+                    ? ` by ${leaveRequestDetail.approved_by}`
+                    : ""
+                }`}
           </p>
         </div>
-      )}
+      ) : null}
 
       <div className="bg-white rounded-lg border border-[#E3E3E5] overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-[#F7F7F7]">
-              <tr>
-                <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A]">
-                  Leave Type
-                </th>
-                <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A]">
-                  Dates
-                </th>
-                <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A]">
-                  Days
-                </th>
-                <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A]">
-                  Current balance
-                </th>
-                <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A]">
-                  Status
-                </th>
-                <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A]">
-                  Approved by
-                </th>
-                <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A]">
-                  Available balance
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {profile.history.map((row, index) => {
-                const statusConfig = STATUS_CONFIG[row.status];
-                return (
-                  <tr
-                    key={index}
-                    className="border-b border-[#E3E3E5] last:border-b-0"
-                  >
-                    <td className="px-6 py-4 text-sm text-[#2F2F33]">
-                      {row.leaveType}
-                    </td>
-                    <td className="px-6 py-4 text-sm text-[#2F2F33]">
-                      {row.dates}
-                    </td>
-                    <td className="px-6 py-4 text-sm text-[#2F2F33]">
-                      {row.days} days
-                    </td>
-                    <td className="px-6 py-4 text-sm text-[#2F2F33]">
-                      {row.currentBalance}
-                    </td>
-                    <td className="px-6 py-4">
-                      <span
-                        className="px-2 py-0.5 rounded-2xl text-xs font-medium"
-                        style={{
-                          backgroundColor: statusConfig.bg,
-                          color: statusConfig.text,
-                        }}
-                      >
-                        {statusConfig.label}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className="size-10 rounded-full bg-[#26547C] text-white flex items-center justify-center text-base font-medium flex-shrink-0">
-                          {getInitials(row.approvedByName)}
-                        </div>
-                        <span className="text-sm font-medium text-[#2F2F33]">
-                          {row.approvedByName}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 text-sm text-[#2F2F33]">
-                      {row.availableBalance}
+        {isBalanceHistoryLoading ? (
+          <LoadingState message="Loading balance history..." className="py-10" />
+        ) : isBalanceHistoryError ? (
+          <ErrorFetch
+            message={
+              balanceHistoryError?.message ||
+              "Error fetching balance history, please try again."
+            }
+            onRefetch={() => refetchBalanceHistory()}
+            smallWindow
+          />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-[#F7F7F7]">
+                <tr>
+                  <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A]">
+                    Leave Type
+                  </th>
+                  <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A]">
+                    Dates
+                  </th>
+                  <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A]">
+                    Days
+                  </th>
+                  <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A]">
+                    Current balance
+                  </th>
+                  <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A]">
+                    Status
+                  </th>
+                  <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A]">
+                    Approved by
+                  </th>
+                  <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A]">
+                    Available balance
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {balanceHistory.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={7}
+                      className="text-center py-12 text-sm text-[#71717A]"
+                    >
+                      No balance history yet
                     </td>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                ) : (
+                  balanceHistory.map((row) => {
+                    const statusConfig = getStatusConfig(row.status);
+                    return (
+                      <tr
+                        key={row.id}
+                        className="border-b border-[#E3E3E5] last:border-b-0"
+                      >
+                        <td className="px-6 py-4 text-sm text-[#2F2F33]">
+                          {row.leaveType}
+                        </td>
+                        <td className="px-6 py-4 text-sm text-[#2F2F33]">
+                          {row.dates}
+                        </td>
+                        <td className="px-6 py-4 text-sm text-[#2F2F33]">
+                          {row.days}
+                        </td>
+                        <td className="px-6 py-4 text-sm text-[#2F2F33]">
+                          {row.currentBalance}
+                        </td>
+                        <td className="px-6 py-4">
+                          <span
+                            className="px-2 py-0.5 rounded-2xl text-xs font-medium"
+                            style={{
+                              backgroundColor: statusConfig.bg,
+                              color: statusConfig.text,
+                            }}
+                          >
+                            {statusConfig.label}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-3">
+                            <div className="size-10 rounded-full bg-[#26547C] text-white flex items-center justify-center text-base font-medium flex-shrink-0">
+                              {getInitials(row.approvedByName)}
+                            </div>
+                            <span className="text-sm font-medium text-[#2F2F33]">
+                              {row.approvedByName}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 text-sm text-[#2F2F33]">
+                          {row.availableBalance}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       <EditLeaveBalanceModal
         isOpen={isEditBalanceOpen}
         onClose={() => setIsEditBalanceOpen(false)}
-        onSave={() => {
-          // Wire up to the real leave-balance endpoint once it's confirmed.
+        initialTotalBalance={leaveRequestDetail?.available_balance?.label ?? ""}
+        initialCurrentBalance={leaveRequestDetail?.current_balance?.label ?? ""}
+        isSaving={isSavingBalance}
+        onSave={(totalBalance, currentBalance) => {
+          if (!employeePk) return;
+          updateLeaveBalance(
+            {
+              employeePk,
+              available_balance: totalBalance,
+              current_balance: currentBalance,
+            },
+            {
+              onSuccess: () => {
+                toast.success("Leave balance updated.");
+                setIsEditBalanceOpen(false);
+              },
+              onError: (err) => {
+                toast.error(
+                  (err.response?.data as { message?: string })?.message ||
+                    "Failed to update leave balance.",
+                );
+              },
+            },
+          );
         }}
       />
 
       <RaiseLeaveRequestModal
         isOpen={isRaiseRequestOpen}
         onClose={() => setIsRaiseRequestOpen(false)}
-        employeeName={profile.name}
-        employeeEmail={getEmailFromName(profile.name)}
+        employeeName={displayName}
+        employeeEmail={displayEmail}
+        employeePk={employeePk}
       />
     </div>
   );

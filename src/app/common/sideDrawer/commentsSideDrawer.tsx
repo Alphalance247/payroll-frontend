@@ -2,87 +2,68 @@
 import { useState } from "react";
 import { ArrowRight, X } from "lucide-react";
 import { FaRegComment } from "react-icons/fa";
+import {
+  useBonusCommentsFeed,
+  type BonusCommentsFeedEntry,
+} from "@/app/hooks/useQueries/bonuses/bonus-comments/useBonusCommentsFeed";
+import { renderMentionedText } from "./mentionText";
+import { getInitials } from "@/app/utils/getInitials";
 
 interface CommentFeedItem {
   id: string;
   authorInitials: string;
   authorName: string;
   subject: string;
-  mention?: string;
+  mentionedMe: boolean;
+  mentionedNames: string[];
   message: string;
   forEmployee: string;
-  timeAgo: string;
+  createdAt: string;
   isRead: boolean;
 }
 
-// Dummy data for testing — this is a feed of comments left across different
-// bonus records, not a live conversation. Swap for the real bonus comments
-// endpoint once it's confirmed.
-const DUMMY_FEED: CommentFeedItem[] = [
-  {
-    id: "1",
-    authorInitials: "AA",
-    authorName: "Adebola Adeyemi",
-    subject: "Client-facing bonus · $200",
-    message: "The hours don't match the bonus calculation.",
-    forEmployee: "John Okafor",
-    timeAgo: "3 mins ago",
-    isRead: false,
-  },
-  {
-    id: "2",
-    authorInitials: "AA",
-    authorName: "Adebola Adeyemi",
-    subject: "Client-facing bonus · $200",
-    mention: "Adebola Adeyemi",
-    message: "Please check the bonus breakdown",
-    forEmployee: "John Okafor",
-    timeAgo: "3 mins ago",
-    isRead: false,
-  },
-  {
-    id: "3",
-    authorInitials: "MO",
-    authorName: "Michael Obi",
-    subject: "Quarterly bonus · $450",
-    message: "Can we confirm this was approved by finance?",
-    forEmployee: "Grace Udo",
-    timeAgo: "18 mins ago",
-    isRead: true,
-  },
-  {
-    id: "4",
-    authorInitials: "SC",
-    authorName: "Sarah Chen",
-    subject: "Discretionary bonus · $120",
-    mention: "Michael Obi",
-    message: "Please check the tax breakdown",
-    forEmployee: "Grace Udo",
-    timeAgo: "1 hour ago",
-    isRead: true,
-  },
-  {
-    id: "5",
-    authorInitials: "AA",
-    authorName: "Adebola Adeyemi",
-    subject: "Fixed bonus · $300",
-    message: "This figure looks off compared to last quarter.",
-    forEmployee: "Lanre Ademoye",
-    timeAgo: "2 hours ago",
-    isRead: true,
-  },
-  {
-    id: "6",
-    authorInitials: "MO",
-    authorName: "Michael Obi",
-    subject: "Client-facing bonus · $200",
-    mention: "Sarah Chen",
-    message: "Please review before we submit for approval",
-    forEmployee: "John Okafor",
-    timeAgo: "1 day ago",
-    isRead: true,
-  },
-];
+const formatAmount = (currency: string, amount: number) =>
+  `${currency?.toLowerCase() === "naira" ? "₦" : "$"}${amount}`;
+
+const toCommentFeedItem = (entry: BonusCommentsFeedEntry): CommentFeedItem => ({
+  id: String(entry.bonus.id),
+  authorInitials: getInitials(entry.latest_comment.author.fullname),
+  authorName: entry.latest_comment.author.fullname,
+  subject: `${entry.bonus.bonus_type_label} · ${formatAmount(entry.bonus.currency, entry.bonus.amount)}`,
+  mentionedMe: entry.mentioned_me,
+  mentionedNames: (entry.latest_comment.mentions ?? []).map(
+    (mention) => mention.fullname,
+  ),
+  message: entry.latest_comment.comment,
+  forEmployee: entry.bonus.employee.fullname,
+  // Left exactly as returned by the API — not reformatted.
+  createdAt: entry.latest_comment.created_at,
+  isRead: !entry.has_unread,
+});
+
+// Same shimmer block used by the Bonus History skeleton
+// (src/app/components/bonuses/bonusGridSkeleton.tsx).
+const Shimmer = ({ className }: { className: string }) => (
+  <div className={`bg-gray-200 animate-pulse rounded ${className}`} />
+);
+
+const FeedSkeleton = () => (
+  <div className="p-6 flex flex-col gap-1">
+    {Array.from({ length: 5 }).map((_, i) => (
+      <div
+        key={i}
+        className="flex items-center gap-3 py-3 border-b border-gray-100 last:border-b-0"
+      >
+        <div className="h-8 w-8 rounded-full bg-gray-200 animate-pulse flex-shrink-0" />
+        <div className="flex-1 space-y-2">
+          <Shimmer className="h-3 w-3/4" />
+          <Shimmer className="h-3 w-1/2" />
+        </div>
+        <Shimmer className="h-3 w-12" />
+      </div>
+    ))}
+  </div>
+);
 
 type FeedTab = "all" | "unread" | "mentions";
 
@@ -95,16 +76,24 @@ const TABS: { key: FeedTab; label: string }[] = [
 interface CommentsSideDrawerProps {
   isOpen: boolean;
   onClose: () => void;
+  onOpenConversation: (bonusId: number, employeeName: string) => void;
 }
 
-const CommentsSideDrawer = ({ isOpen, onClose }: CommentsSideDrawerProps) => {
+const CommentsSideDrawer = ({
+  isOpen,
+  onClose,
+  onOpenConversation,
+}: CommentsSideDrawerProps) => {
   const [activeTab, setActiveTab] = useState<FeedTab>("all");
+  const { data, isLoading, isError } = useBonusCommentsFeed();
 
   if (!isOpen) return null;
 
-  const items = DUMMY_FEED.filter((item) => {
+  const feed = (data?.data ?? []).map(toCommentFeedItem);
+
+  const items = feed.filter((item) => {
     if (activeTab === "unread") return !item.isRead;
-    if (activeTab === "mentions") return !!item.mention;
+    if (activeTab === "mentions") return item.mentionedMe;
     return true;
   });
 
@@ -151,7 +140,15 @@ const CommentsSideDrawer = ({ isOpen, onClose }: CommentsSideDrawerProps) => {
 
         {/* Feed */}
         <div className="flex-1 overflow-y-auto">
-          {items.length === 0 ? (
+          {isLoading ? (
+            <FeedSkeleton />
+          ) : isError ? (
+            <div className="h-full flex items-center justify-center p-6">
+              <p className="text-sm text-red-600">
+                Failed to load comments. Please try again.
+              </p>
+            </div>
+          ) : items.length === 0 ? (
             <div className="h-full p-6 flex flex-col items-center justify-center gap-4">
               <FaRegComment size={24} className="text-[#2F2F33]" />
               <div className="flex flex-col items-center gap-2">
@@ -188,27 +185,36 @@ const CommentsSideDrawer = ({ isOpen, onClose }: CommentsSideDrawerProps) => {
                         {item.subject}
                       </span>
                       <div className="flex items-center gap-1 flex-wrap">
-                        {item.mention && (
+                        {item.mentionedMe && (
                           <span className="px-2.5 py-0.5 bg-[#EFF6FF] text-[#1D4ED8] text-sm font-medium rounded-2xl">
-                            @ {item.mention}
+                            Mentioned you
                           </span>
                         )}
                         <span className="text-sm font-normal leading-5 text-[#2F2F33]">
-                          {item.message}
+                          {renderMentionedText(item.message, item.mentionedNames)}
                         </span>
                       </div>
                       <span className="text-xs font-medium leading-5 text-[#2F2F33]">
                         For {item.forEmployee}
                       </span>
-                      <span className="flex items-center gap-1 border-b border-[#CF6E13] text-sm font-medium leading-5 text-[#CF6E13]">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onOpenConversation(
+                            Number(item.id),
+                            item.forEmployee,
+                          )
+                        }
+                        className="flex items-center gap-1 border-b border-[#CF6E13] text-sm font-medium leading-5 text-[#CF6E13] hover:text-[#B85E10] hover:border-[#B85E10] transition-colors"
+                      >
                         Open conversation
                         <ArrowRight size={14} strokeWidth={1.5} />
-                      </span>
+                      </button>
                     </div>
                   </div>
                 </div>
                 <span className="text-sm font-normal leading-5 text-[#6B7280] flex-shrink-0">
-                  {item.timeAgo}
+                  {item.createdAt}
                 </span>
               </div>
             ))

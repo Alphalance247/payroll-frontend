@@ -1,74 +1,81 @@
 "use client";
 import { useState } from "react";
-import {
-  Bold,
-  ChevronDown,
-  Heart,
-  Image as ImageIcon,
-  Italic,
-  Link as LinkIcon,
-  List,
-  Strikethrough,
-  Underline,
-  X,
-} from "lucide-react";
+import { AlertCircle, Heart, Loader2, X } from "lucide-react";
 
 import { FaRegComment } from "react-icons/fa";
+import {
+  useBonusComments,
+  type BonusCommentItem,
+} from "@/app/hooks/useQueries/bonuses/bonus-comments/useBonusComments";
+import { useBonusCommentQueue } from "@/app/hooks/useQueries/bonuses/bonus-comments/useBonusCommentQueue";
+import { useLikeBonusComment } from "@/app/hooks/useQueries/bonuses/bonus-comments/useLikeBonusComment";
+import { useMentionableBonusComments } from "@/app/hooks/useQueries/bonuses/bonus-comments/useMentionableBonusComments";
+import { useAuth } from "@/app/context/authContext";
+import CommentComposer from "./commentComposer";
+import { renderMentionedText } from "./mentionText";
+import { getInitials } from "@/app/utils/getInitials";
 
 interface ThreadComment {
   id: string;
   authorInitials: string;
   authorName: string;
-  mention?: string;
+  mentionedNames: string[];
   text: string;
   timeAgo: string;
+  likedByMe: boolean;
+  likeCount: number;
 }
 
-// Dummy thread for simulating the flow — swap for the real bonus comments
-// endpoint once it's confirmed.
-const INITIAL_THREAD: ThreadComment[] = [
-  {
-    id: "1",
-    authorInitials: "WO",
-    authorName: "Wale Olojo",
-    mention: "Adebola Adeyemi",
-    text: "Please check the tax breakdown",
-    timeAgo: "3 mins ago",
-  },
-  {
-    id: "2",
-    authorInitials: "AA",
-    authorName: "Adebola Adeyemi",
-    text: "I have and I have corrected the wrong entries",
-    timeAgo: "3 mins ago",
-  },
-  {
-    id: "3",
-    authorInitials: "WO",
-    authorName: "Wale Olojo",
-    mention: "Adebola Adeyemi",
-    text: "Please check the tax breakdown",
-    timeAgo: "3 mins ago",
-  },
-];
+// A comment's replies come nested from the API — flatten each one right
+// after its parent so the (deliberately un-indented) thread UI still shows
+// them in the right place.
+const flattenComments = (items: BonusCommentItem[]): BonusCommentItem[] =>
+  items.flatMap((item) => [item, ...flattenComments(item.replies ?? [])]);
 
-// Stand-in for the signed-in user composing new comments/replies.
-const CURRENT_USER = { initials: "LA", name: "Lanre Ademoye" };
+const toThreadComment = (item: BonusCommentItem): ThreadComment => ({
+  id: String(item.id),
+  authorInitials: getInitials(item?.author?.fullname),
+  authorName: item?.author?.fullname,
+  text: item.comment,
+  timeAgo: item.created_at,
+  likedByMe: item.liked_by_me,
+  likeCount: item.like_count,
+  mentionedNames: (item.mentions ?? []).map((mention) => mention.fullname),
+});
+
+// Same shimmer block used by the Bonus History skeleton
+// (src/app/components/bonuses/bonusGridSkeleton.tsx).
+const Shimmer = ({ className }: { className: string }) => (
+  <div className={`bg-gray-200 animate-pulse rounded ${className}`} />
+);
+
+// Same "recent activities" row shape as the Bonus History skeleton — reused
+// here so the comments list loads with a consistent skeleton instead of a
+// generic spinner.
+const CommentsSkeleton = () => (
+  <div className="p-6 flex flex-col gap-1">
+    {Array.from({ length: 5 }).map((_, i) => (
+      <div
+        key={i}
+        className="flex items-center gap-3 py-3 border-b border-gray-100 last:border-b-0"
+      >
+        <div className="h-8 w-8 rounded-full bg-gray-200 animate-pulse flex-shrink-0" />
+        <div className="flex-1 space-y-2">
+          <Shimmer className="h-3 w-3/4" />
+          <Shimmer className="h-3 w-1/2" />
+        </div>
+        <Shimmer className="h-3 w-12" />
+      </div>
+    ))}
+  </div>
+);
 
 interface EmployeeCommentsSideDrawerProps {
   isOpen: boolean;
   onClose: () => void;
+  bonusId: number | string | null;
   employeeName?: string;
 }
-
-const ToolbarButton = ({ icon: Icon }: { icon: typeof Bold }) => (
-  <button
-    type="button"
-    className="h-7 w-7 flex items-center justify-center rounded-sm text-[#2F2F33] hover:bg-[#E3E3E5] transition-colors"
-  >
-    <Icon size={14} strokeWidth={2} />
-  </button>
-);
 
 // Single-employee comment thread, opened from a specific bonus row — not the
 // same as the global comments feed (CommentsSideDrawer), which lists
@@ -76,51 +83,33 @@ const ToolbarButton = ({ icon: Icon }: { icon: typeof Bold }) => (
 const EmployeeCommentsSideDrawer = ({
   isOpen,
   onClose,
+  bonusId,
 }: EmployeeCommentsSideDrawerProps) => {
-  const [comments, setComments] = useState<ThreadComment[]>(INITIAL_THREAD);
+  const { data, isLoading, isError } = useBonusComments(bonusId, isOpen);
+  const { queue, send, retry } = useBonusCommentQueue(bonusId);
+  const { mutate: toggleLike } = useLikeBonusComment(bonusId);
+  const { data: mentionableData } = useMentionableBonusComments(bonusId);
+  const { user } = useAuth();
+  const currentUserName = user?.fullname || "You";
+  const currentUserInitials = getInitials(currentUserName);
   const [isComposing, setIsComposing] = useState(false);
-  const [newCommentText, setNewCommentText] = useState("");
   const [replyingToId, setReplyingToId] = useState<string | null>(null);
-  const [replyText, setReplyText] = useState("");
 
   if (!isOpen) return null;
 
-  const addTopLevelComment = () => {
-    if (!newCommentText.trim()) return;
-    setComments((prev) => [
-      ...prev,
-      {
-        id: crypto.randomUUID(),
-        authorInitials: CURRENT_USER.initials,
-        authorName: CURRENT_USER.name,
-        text: newCommentText.trim(),
-        timeAgo: "Just now",
-      },
-    ]);
-    setNewCommentText("");
-    setIsComposing(false);
-  };
+  const comments = flattenComments(data?.data ?? []).map(toThreadComment);
+  const mentionNameById = new Map(
+    (mentionableData?.data ?? []).map((person) => [person.id, person.fullname]),
+  );
+  // Optimistic (not-yet-confirmed) items only carry mentioned-user ids, since
+  // that's all the outgoing POST payload sends — resolve those against the
+  // mentionable list so the pill still renders before the server responds.
+  const resolveMentionNames = (ids: number[]) =>
+    ids
+      .map((id) => mentionNameById.get(id))
+      .filter((name): name is string => Boolean(name));
 
-  const addReply = (parentId: string) => {
-    if (!replyText.trim()) return;
-    setComments((prev) => {
-      const index = prev.findIndex((c) => c.id === parentId);
-      if (index === -1) return prev;
-      const next = [...prev];
-      next.splice(index + 1, 0, {
-        id: crypto.randomUUID(),
-        authorInitials: CURRENT_USER.initials,
-        authorName: CURRENT_USER.name,
-        text: replyText.trim(),
-        timeAgo: "Just now",
-      });
-      return next;
-    });
-    setReplyText("");
-    setReplyingToId(null);
-  };
-
-  const hasComments = comments.length > 0;
+  const hasComments = comments.length > 0 || queue.length > 0;
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
@@ -141,8 +130,16 @@ const EmployeeCommentsSideDrawer = ({
           </button>
         </div>
 
-        {!hasComments && !isComposing ? (
-          /* Empty state */
+        {isLoading ? (
+          <CommentsSkeleton />
+        ) : isError ? (
+          <div className="flex-1 flex items-center justify-center p-6">
+            <p className="text-sm text-red-600">
+              Failed to load comments. Please try again.
+            </p>
+          </div>
+        ) : !hasComments && !isComposing ? (
+          /* Empty state — unchanged from before the GET integration */
           <div className="flex-1 p-6 flex flex-col items-center justify-center gap-6">
             <div className="flex flex-col items-center gap-4">
               <FaRegComment size={24} className="text-[#2F2F33]" />
@@ -168,124 +165,168 @@ const EmployeeCommentsSideDrawer = ({
         ) : (
           <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-6">
             {comments.map((comment) => (
-              <div key={comment.id} className="flex items-start gap-4">
-                <div className="size-8 rounded-full bg-[#26547C] text-white flex items-center justify-center text-base font-medium flex-shrink-0">
-                  {comment.authorInitials}
-                </div>
-                <div className="flex-1 flex flex-col gap-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-base font-medium leading-6 text-[#2F2F33]">
-                      {comment.authorName}
-                    </span>
-                    <span className="text-sm font-normal leading-5 text-[#71717A]">
-                      {comment.timeAgo}
-                    </span>
+              <div key={comment.id} className="flex flex-col gap-6">
+                <div className="flex items-start gap-4">
+                  <div className="size-8 rounded-full bg-[#26547C] text-white flex items-center justify-center text-base font-medium flex-shrink-0">
+                    {comment.authorInitials}
                   </div>
-                  <div className="flex items-center gap-1 flex-wrap">
-                    {comment.mention && (
-                      <span className="px-2.5 py-0.5 bg-[#EFF6FF] text-[#1D4ED8] text-sm font-medium rounded-2xl">
-                        @ {comment.mention}
+                  <div className="flex-1 flex flex-col gap-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-base font-medium leading-6 text-[#2F2F33]">
+                        {comment.authorName}
                       </span>
-                    )}
-                    <span className="text-sm font-normal leading-5 text-[#2F2F33]">
-                      {comment.text}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setReplyingToId(
-                          replyingToId === comment.id ? null : comment.id,
-                        );
-                        setReplyText("");
-                      }}
-                      className="flex items-center gap-1 text-sm font-medium text-[#71717A] hover:text-[#2F2F33] transition-colors"
-                    >
-                      <FaRegComment size={20} />
-                      Reply
-                    </button>
-                    <span className="text-sm font-medium text-[#D3D3D6]">
-                      |
-                    </span>
-                    <button
-                      type="button"
-                      className="flex items-center gap-1 text-sm font-medium text-[#71717A] hover:text-[#2F2F33] transition-colors"
-                    >
-                      <Heart size={20} strokeWidth={1.5} />
-                      Like
-                    </button>
-                  </div>
-
-                  {replyingToId === comment.id && (
-                    <div className="flex flex-col gap-2">
-                      <div className="bg-white border border-[#E3E3E5] rounded-lg overflow-hidden">
-                        <textarea
-                          value={replyText}
-                          onChange={(e) => setReplyText(e.target.value)}
-                          placeholder="Add a comment"
-                          autoFocus
-                          className="w-full h-24 p-4 text-sm font-medium text-[#2F2F33] placeholder:text-[#A0A0A8] resize-none focus:outline-none"
+                      <span className="text-sm font-normal leading-5 text-[#71717A]">
+                        {comment.timeAgo}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1 flex-wrap">
+                      <span className="text-sm font-normal leading-5 text-[#2F2F33]">
+                        {renderMentionedText(comment.text, comment.mentionedNames)}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setReplyingToId(
+                            replyingToId === comment.id ? null : comment.id,
+                          )
+                        }
+                        className="flex items-center gap-1 text-sm font-medium text-[#71717A] hover:text-[#2F2F33] transition-colors"
+                      >
+                        <FaRegComment size={20} />
+                        Reply
+                      </button>
+                      <span className="text-sm font-medium text-[#D3D3D6]">
+                        |
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          toggleLike({
+                            commentId: Number(comment.id),
+                            liked: !comment.likedByMe,
+                          })
+                        }
+                        className={`flex items-center gap-1 text-sm font-medium transition-colors ${
+                          comment.likedByMe
+                            ? "text-[#DC2626]"
+                            : "text-[#71717A] hover:text-[#2F2F33]"
+                        }`}
+                      >
+                        <Heart
+                          size={20}
+                          strokeWidth={1.5}
+                          fill={comment.likedByMe ? "currentColor" : "none"}
                         />
-                        <div className="px-4 py-3 bg-[#F7F7F7] border-t border-[#E3E3E5] flex items-center gap-1">
-                          <span className="flex items-center gap-0.5 text-sm text-[#2F2F33] pr-2 mr-1 border-r border-[#E3E3E5]">
-                            Normal text
-                            <ChevronDown size={14} strokeWidth={1.5} />
-                          </span>
-                          <ToolbarButton icon={Bold} />
-                          <ToolbarButton icon={Italic} />
-                          <ToolbarButton icon={Underline} />
-                          <ToolbarButton icon={Strikethrough} />
-                          <ToolbarButton icon={List} />
-                          <ToolbarButton icon={LinkIcon} />
-                          <ToolbarButton icon={ImageIcon} />
-                        </div>
+                        {comment.likedByMe ? "Liked" : "Like"}
+                      </button>
+                    </div>
+
+                    {replyingToId === comment.id && (
+                      <CommentComposer
+                        bonusId={bonusId}
+                        avatarInitials={currentUserInitials}
+                        variant="reply"
+                        autoFocus
+                        onCancel={() => setReplyingToId(null)}
+                        onSubmit={(text, mentionIds) => {
+                          send(text, Number(comment.id), mentionIds);
+                          setReplyingToId(null);
+                        }}
+                      />
+                    )}
+                  </div>
+                </div>
+
+                {/* Optimistic replies to this comment — pending/failed sends
+                    that haven't landed in the confirmed list yet. */}
+                {queue
+                  .filter((item) => item.parent === Number(comment.id))
+                  .map((item) => (
+                    <div key={item.clientId} className="flex items-start gap-4">
+                      <div className="size-8 rounded-full bg-[#26547C] text-white flex items-center justify-center text-base font-medium flex-shrink-0 opacity-60">
+                        {currentUserInitials}
                       </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setReplyingToId(null);
-                            setReplyText("");
-                          }}
-                          className="px-3 py-1.5 bg-white border border-[#E3E3E5] text-[#2F2F33] text-sm font-semibold rounded-md"
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => addReply(comment.id)}
-                          disabled={!replyText.trim()}
-                          className="px-3 py-1.5 bg-[#0E7490] text-white text-sm font-semibold rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                          Add Comment
-                        </button>
+                      <div className="flex-1 flex flex-col gap-2">
+                        <span className="text-base font-medium leading-6 text-[#2F2F33]">
+                          {currentUserName}
+                        </span>
+                        <span className="text-sm font-normal leading-5 text-[#2F2F33] opacity-70">
+                          {renderMentionedText(item.comment, resolveMentionNames(item.mentions))}
+                        </span>
+                        {item.status === "pending" ? (
+                          <span className="flex items-center gap-1 text-sm font-medium text-[#71717A]">
+                            <Loader2 size={14} className="animate-spin" />
+                            Sending…
+                          </span>
+                        ) : (
+                          <span className="flex items-center gap-2 text-sm font-medium">
+                            <span className="flex items-center gap-1 text-red-600">
+                              <AlertCircle size={14} />
+                              Failed to send
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => retry(item.clientId)}
+                              className="text-[#E37915] hover:text-[#CF6E13] transition-colors"
+                            >
+                              Retry
+                            </button>
+                          </span>
+                        )}
                       </div>
                     </div>
-                  )}
-                </div>
+                  ))}
               </div>
             ))}
 
+            {/* New top-level comments being sent, shown before the composer. */}
+            {queue
+              .filter((item) => item.parent === 0)
+              .map((item) => (
+                <div key={item.clientId} className="flex items-start gap-4">
+                  <div className="size-8 rounded-full bg-[#26547C] text-white flex items-center justify-center text-base font-medium flex-shrink-0 opacity-60">
+                    {currentUserInitials}
+                  </div>
+                  <div className="flex-1 flex flex-col gap-2">
+                    <span className="text-base font-medium leading-6 text-[#2F2F33]">
+                      {currentUserName}
+                    </span>
+                    <span className="text-sm font-normal leading-5 text-[#2F2F33] opacity-70">
+                      {renderMentionedText(item.comment, resolveMentionNames(item.mentions))}
+                    </span>
+                    {item.status === "pending" ? (
+                      <span className="flex items-center gap-1 text-sm font-medium text-[#71717A]">
+                        <Loader2 size={14} className="animate-spin" />
+                        Sending…
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-2 text-sm font-medium">
+                        <span className="flex items-center gap-1 text-red-600">
+                          <AlertCircle size={14} />
+                          Failed to send
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => retry(item.clientId)}
+                          className="text-[#E37915] hover:text-[#CF6E13] transition-colors"
+                        >
+                          Retry
+                        </button>
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+
             {/* Persistent composer for new top-level comments — pressing
-                Enter posts it immediately, mirroring how a reply appears. */}
-            <div className="flex items-start gap-4">
-              <div className="size-8 rounded-full bg-[#26547C] text-white flex items-center justify-center text-base font-medium flex-shrink-0">
-                {CURRENT_USER.initials}
-              </div>
-              <textarea
-                value={newCommentText}
-                onChange={(e) => setNewCommentText(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    addTopLevelComment();
-                  }
-                }}
-                placeholder="Add a comment"
-                className="flex-1 h-24 p-4 bg-white border border-[#E3E3E5] rounded-lg text-sm font-medium text-[#2F2F33] placeholder:text-[#A0A0A8] resize-none focus:outline-none focus:ring-1 focus:ring-[#E37915] focus:border-[#E37915]"
-              />
-            </div>
+                Enter sends it immediately via the optimistic queue. */}
+            <CommentComposer
+              bonusId={bonusId}
+              avatarInitials={currentUserInitials}
+              onSubmit={(text, mentionIds) => send(text, 0, mentionIds)}
+            />
           </div>
         )}
       </div>

@@ -1,5 +1,6 @@
 "use client";
 import { FaChevronRight } from "react-icons/fa6";
+import { getInitials } from "@/app/utils/getInitials";
 
 export interface recent_activities {
   action_title: string;
@@ -15,15 +16,6 @@ export interface recent_activities {
 interface RecentBonusActivitiesProps {
   activities: recent_activities[];
   onViewAll?: () => void;
-}
-
-function getInitials(name: string) {
-  return name
-    .split(" ")
-    .slice(0, 2)
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase();
 }
 
 export default function RecentBonusActivities({

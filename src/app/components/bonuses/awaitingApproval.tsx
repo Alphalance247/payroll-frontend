@@ -53,9 +53,10 @@ const AwaitingApproval = ({}) => {
   const selectAllCheckboxRef = useRef<HTMLInputElement>(null);
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<number[]>([]);
   const [isCommentsDrawerOpen, setIsCommentsDrawerOpen] = useState(false);
-  const [commentsEmployeeName, setCommentsEmployeeName] = useState<
-    string | null
-  >(null);
+  const [commentsTarget, setCommentsTarget] = useState<{
+    bonusId: number;
+    employeeName?: string;
+  } | null>(null);
   const [pageSize, setPageSize] = useState<number | undefined>(undefined);
   const [page, setPage] = useState<number | undefined>(undefined);
 
@@ -147,12 +148,12 @@ const AwaitingApproval = ({}) => {
 
   return (
     <div>
-      {/* {rawBonusData.length === 0 ? (
+      {rawBonusData.length === 0 ? (
         <div>
           <Heading user="Awaiting Approval" subHead="" flexDirection="column" />
           <BonusEmptyState setModalMode={setModalMode} />
         </div>
-      ) : ( */}
+      ) : (
       <div>
         {showReturnedBanner && returnedCount > 0 && (
           <ReturnedBonusBanner
@@ -254,7 +255,7 @@ const AwaitingApproval = ({}) => {
               </>
             )}
           </div>
-          {/* {isLoading ? (
+          {isLoading ? (
             <LoadingState message="Loading bonus data..." />
           ) : isError ? (
             <ErrorFetch
@@ -263,7 +264,7 @@ const AwaitingApproval = ({}) => {
               }
               onRefetch={() => refetch()}
             />
-          ) : ( */}
+          ) : (
           <div
             className="overflow-x-auto rounded-lg z-0 relative"
             style={{ overflowY: "visible" }}
@@ -323,7 +324,7 @@ const AwaitingApproval = ({}) => {
                   <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[100px]"></th>
                 </tr>
               </thead>
-              {/* {filteredData?.length === 0 ? (
+              {filteredData?.length === 0 ? (
                   <tbody>
                     <tr>
                       <td colSpan={6} className="text-center py-8">
@@ -331,44 +332,8 @@ const AwaitingApproval = ({}) => {
                       </td>
                     </tr>
                   </tbody>
-                ) : ( */}
+                ) : (
               <tbody>
-                <tr className="border-b text-[#2F2F33] border-[#E3E3E5]">
-                  <td className="px-6 py-[14px] w-[40px]">
-                    <input
-                      type="checkbox"
-                      className="rounded border-gray-300 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                      disabled
-                    />
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-2">
-                      <div className="h-8 w-8 rounded-full uppercase bg-[#26547C] text-white flex items-center justify-center text-sm font-medium">
-                        A
-                      </div>
-                      <span className="capitalize text-sm font-medium">
-                        Azeez
-                      </span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 text-sm">Fixed bonus</td>
-                  <td className="px-6 py-4 text-sm">40 h</td>
-                  <td className="px-6 py-4 text-sm">$ 500</td>
-                  <td className="px-6 py-4 text-sm">₦ 750,000</td>
-                  <td className="px-6 py-4">
-                    <Badge config={stageBadge("draft")} />
-                  </td>
-                  <td className="px-6 py-4 text-sm text-[#2F2F33]">
-                    <TableActionMenu
-                      items={[
-                        {
-                          label: "Comments",
-                          onClick: () => setCommentsEmployeeName("Azeez"),
-                        },
-                      ]}
-                    />
-                  </td>
-                </tr>
                 {filteredData?.map((emp) => {
                   const isSelected = selectedEmployeeIds.includes(emp?.id);
                   return (
@@ -475,9 +440,10 @@ const AwaitingApproval = ({}) => {
                             {
                               label: "Comments",
                               onClick: () =>
-                                setCommentsEmployeeName(
-                                  emp.employee?.fullname ?? null,
-                                ),
+                                setCommentsTarget({
+                                  bonusId: emp.id,
+                                  employeeName: emp.employee?.fullname,
+                                }),
                             },
                             {
                               label: "Delete Bonus",
@@ -496,7 +462,7 @@ const AwaitingApproval = ({}) => {
                   );
                 })}
               </tbody>
-              {/* )} */}
+              )}
             </table>
             <TablePagination
               currentPage={inReviewBonusData?.pagination?.page ?? 1}
@@ -509,10 +475,10 @@ const AwaitingApproval = ({}) => {
               }}
             />
           </div>
-          {/* )} */}
+          )}
         </div>
       </div>
-      {/* )} */}
+      )}
 
       <SendApprovalModal
         isOpen={sendApprovalOpen}
@@ -573,12 +539,17 @@ const AwaitingApproval = ({}) => {
       <CommentsSideDrawer
         isOpen={isCommentsDrawerOpen}
         onClose={() => setIsCommentsDrawerOpen(false)}
+        onOpenConversation={(bonusId, employeeName) => {
+          setIsCommentsDrawerOpen(false);
+          setCommentsTarget({ bonusId, employeeName });
+        }}
       />
 
       <EmployeeCommentsSideDrawer
-        isOpen={commentsEmployeeName !== null}
-        onClose={() => setCommentsEmployeeName(null)}
-        employeeName={commentsEmployeeName ?? undefined}
+        isOpen={commentsTarget !== null}
+        onClose={() => setCommentsTarget(null)}
+        bonusId={commentsTarget?.bonusId ?? null}
+        employeeName={commentsTarget?.employeeName}
       />
     </div>
   );
