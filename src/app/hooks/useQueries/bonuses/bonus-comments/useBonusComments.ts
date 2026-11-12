@@ -19,6 +19,7 @@ export interface BonusCommentItem {
   mentions: BonusCommentAuthor[];
   edited: boolean;
   created_at: string;
+  created_ago: string;
   updated_at: string;
   is_author: boolean;
   like_count: number;

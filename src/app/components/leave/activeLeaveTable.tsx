@@ -12,10 +12,8 @@ import {
 } from "@/app/hooks/useQueries/leave/useEmployeesOnLeave";
 
 interface ActiveLeaveRow {
+  id: number;
   employeeName: string;
-  // Leave type, the request/approval dates, duration and approver aren't in
-  // this endpoint's response yet — dummy placeholders here until the backend
-  // adds them.
   leaveType: string;
   dateRequested: string;
   dateApproved: string;
@@ -26,15 +24,15 @@ interface ActiveLeaveRow {
 }
 
 const toActiveLeaveRow = (entry: EmployeeOnLeaveItem): ActiveLeaveRow => ({
+  id: entry.id,
   employeeName: entry.employee,
-  leaveType: "—",
-  dateRequested: "—",
-  dateApproved: "—",
-  duration: "—",
-  // Concatenating two already-formatted date strings, not reformatting
-  // either of them — they're left exactly as the API returns them.
-  leaveWindow: `${entry.start_date} – ${entry.end_date}`,
-  approvedByName: "—",
+  leaveType: entry.leave_type,
+  dateRequested: entry.date_requested,
+  dateApproved: entry.date_approved ?? "—",
+  duration: `${entry.duration} day${entry.duration === 1 ? "" : "s"}`,
+  // Already formatted by the API — displayed exactly as returned.
+  leaveWindow: entry.leave_window,
+  approvedByName: entry.approved_by ?? "—",
   status: entry.status,
 });
 
@@ -166,11 +164,11 @@ const ActiveLeaveTable = () => {
                     </td>
                   </tr>
                 ) : (
-                  paginatedEntries.map((entry, index) => {
+                  paginatedEntries.map((entry) => {
                     const statusConfig = getStatusConfig(entry.status);
                     return (
                       <tr
-                        key={`${entry.employeeName}-${index}`}
+                        key={entry.id}
                         className="border-b border-[#E3E3E5] last:border-b-0"
                       >
                         <td className="px-6 py-4 whitespace-nowrap">

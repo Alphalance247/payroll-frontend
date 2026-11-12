@@ -13,9 +13,62 @@ export interface BalanceHistoryEntry {
   created_at: string;
 }
 
+export interface BalanceHistoryPagination {
+  page: number;
+  page_size: number;
+  total_count: number;
+  total_pages: number;
+  has_next: boolean;
+  has_previous: boolean;
+}
+
+export interface BalanceAmount {
+  days: number;
+  hours: number;
+  label: string;
+}
+
+// One leave request in the employee's balance history. Up to date and valid —
+// this is what the balance table renders (not `adjustments`).
+export interface BalanceLeaveItem {
+  id: number;
+  employee: string;
+  employee_pk: number;
+  employee_email: string;
+  leave_type: string;
+  leave_type_id: number;
+  start_date: string;
+  end_date: string;
+  start_date_iso: string;
+  end_date_iso: string;
+  dates_label: string;
+  submitted_label: string;
+  days: number;
+  duration: number;
+  remaining: number;
+  reason: string;
+  admin_note: string;
+  status: string;
+  status_label: string;
+  approved_by: string | null;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+  reviewed_at: string | null;
+  date_requested: string;
+  date_approved: string | null;
+  balance_before: string | null;
+  balance_after: string | null;
+  current_balance: BalanceAmount | null;
+  available_balance: BalanceAmount | null;
+  balance_snapshot: boolean;
+}
+
 export interface BalanceHistoryResponse {
   message: string;
-  data: BalanceHistoryEntry[];
+  leaves: BalanceLeaveItem[];
+  adjustments?: BalanceHistoryEntry[];
+  pagination?: BalanceHistoryPagination;
 }
 
 const fetchEmployeeLeaveBalance = async (

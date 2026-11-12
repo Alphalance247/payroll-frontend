@@ -37,7 +37,7 @@ const toCommentFeedItem = (entry: BonusCommentsFeedEntry): CommentFeedItem => ({
   message: entry.latest_comment.comment,
   forEmployee: entry.bonus.employee.fullname,
   // Left exactly as returned by the API — not reformatted.
-  createdAt: entry.latest_comment.created_at,
+  createdAt: entry.latest_comment.created_ago,
   isRead: !entry.has_unread,
 });
 
@@ -191,7 +191,10 @@ const CommentsSideDrawer = ({
                           </span>
                         )}
                         <span className="text-sm font-normal leading-5 text-[#2F2F33]">
-                          {renderMentionedText(item.message, item.mentionedNames)}
+                          {renderMentionedText(
+                            item.message,
+                            item.mentionedNames,
+                          )}
                         </span>
                       </div>
                       <span className="text-xs font-medium leading-5 text-[#2F2F33]">
@@ -200,10 +203,7 @@ const CommentsSideDrawer = ({
                       <button
                         type="button"
                         onClick={() =>
-                          onOpenConversation(
-                            Number(item.id),
-                            item.forEmployee,
-                          )
+                          onOpenConversation(Number(item.id), item.forEmployee)
                         }
                         className="flex items-center gap-1 border-b border-[#CF6E13] text-sm font-medium leading-5 text-[#CF6E13] hover:text-[#B85E10] hover:border-[#B85E10] transition-colors"
                       >

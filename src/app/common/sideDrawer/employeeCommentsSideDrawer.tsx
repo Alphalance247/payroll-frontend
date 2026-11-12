@@ -37,7 +37,7 @@ const toThreadComment = (item: BonusCommentItem): ThreadComment => ({
   authorInitials: getInitials(item?.author?.fullname),
   authorName: item?.author?.fullname,
   text: item.comment,
-  timeAgo: item.created_at,
+  timeAgo: item.created_ago,
   likedByMe: item.liked_by_me,
   likeCount: item.like_count,
   mentionedNames: (item.mentions ?? []).map((mention) => mention.fullname),
@@ -181,7 +181,10 @@ const EmployeeCommentsSideDrawer = ({
                     </div>
                     <div className="flex items-center gap-1 flex-wrap">
                       <span className="text-sm font-normal leading-5 text-[#2F2F33]">
-                        {renderMentionedText(comment.text, comment.mentionedNames)}
+                        {renderMentionedText(
+                          comment.text,
+                          comment.mentionedNames,
+                        )}
                       </span>
                     </div>
                     <div className="flex items-center gap-3">
@@ -253,7 +256,10 @@ const EmployeeCommentsSideDrawer = ({
                           {currentUserName}
                         </span>
                         <span className="text-sm font-normal leading-5 text-[#2F2F33] opacity-70">
-                          {renderMentionedText(item.comment, resolveMentionNames(item.mentions))}
+                          {renderMentionedText(
+                            item.comment,
+                            resolveMentionNames(item.mentions),
+                          )}
                         </span>
                         {item.status === "pending" ? (
                           <span className="flex items-center gap-1 text-sm font-medium text-[#71717A]">
@@ -294,7 +300,10 @@ const EmployeeCommentsSideDrawer = ({
                       {currentUserName}
                     </span>
                     <span className="text-sm font-normal leading-5 text-[#2F2F33] opacity-70">
-                      {renderMentionedText(item.comment, resolveMentionNames(item.mentions))}
+                      {renderMentionedText(
+                        item.comment,
+                        resolveMentionNames(item.mentions),
+                      )}
                     </span>
                     {item.status === "pending" ? (
                       <span className="flex items-center gap-1 text-sm font-medium text-[#71717A]">

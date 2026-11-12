@@ -148,12 +148,12 @@ const AwaitingApproval = ({}) => {
 
   return (
     <div>
-      {rawBonusData.length === 0 ? (
+      {/* {rawBonusData.length === 0 ? (
         <div>
           <Heading user="Awaiting Approval" subHead="" flexDirection="column" />
           <BonusEmptyState setModalMode={setModalMode} />
         </div>
-      ) : (
+      ) : ( */}
       <div>
         {showReturnedBanner && returnedCount > 0 && (
           <ReturnedBonusBanner
@@ -265,66 +265,66 @@ const AwaitingApproval = ({}) => {
               onRefetch={() => refetch()}
             />
           ) : (
-          <div
-            className="overflow-x-auto rounded-lg z-0 relative"
-            style={{ overflowY: "visible" }}
-          >
-            <table className="w-full min-w-[1200px] border-b border-[#E3E3E5]">
-              <thead className="bg-[#F7F7F7]">
-                <tr>
-                  <th className="px-6 py-[14px] w-[40px]">
-                    <input
-                      type="checkbox"
-                      ref={selectAllCheckboxRef}
-                      checked={isAllSelected}
-                      onChange={toggleSelectAll}
-                      className="rounded border-gray-300 cursor-pointer"
-                      aria-label="Select all employees"
-                    />
-                  </th>
-                  <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[250px] ">
-                    <p className="flex gap-x-1 cursor-pointer items-center">
-                      Employee
-                      <span>
-                        <RiExpandUpDownFill fill="#D0D5DD" size={16} />
-                      </span>
-                    </p>
-                  </th>
+            <div
+              className="overflow-x-auto rounded-lg z-0 relative"
+              style={{ overflowY: "visible" }}
+            >
+              <table className="w-full min-w-[1200px] border-b border-[#E3E3E5]">
+                <thead className="bg-[#F7F7F7]">
+                  <tr>
+                    <th className="px-6 py-[14px] w-[40px]">
+                      <input
+                        type="checkbox"
+                        ref={selectAllCheckboxRef}
+                        checked={isAllSelected}
+                        onChange={toggleSelectAll}
+                        className="rounded border-gray-300 cursor-pointer"
+                        aria-label="Select all employees"
+                      />
+                    </th>
+                    <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[250px] ">
+                      <p className="flex gap-x-1 cursor-pointer items-center">
+                        Employee
+                        <span>
+                          <RiExpandUpDownFill fill="#D0D5DD" size={16} />
+                        </span>
+                      </p>
+                    </th>
 
-                  <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[200px]">
-                    Bonus type
-                  </th>
+                    <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[200px]">
+                      Bonus type
+                    </th>
 
-                  <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[150px]">
-                    Hours
-                  </th>
+                    <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[150px]">
+                      Hours
+                    </th>
 
-                  <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[150px]">
-                    <p className="flex gap-x-1 cursor-pointer items-center">
-                      Amount
-                      <span>
-                        <TiArrowUnsorted fill="#D0D5DD" size={16} />
-                      </span>
-                    </p>
-                  </th>
+                    <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[150px]">
+                      <p className="flex gap-x-1 cursor-pointer items-center">
+                        Amount
+                        <span>
+                          <TiArrowUnsorted fill="#D0D5DD" size={16} />
+                        </span>
+                      </p>
+                    </th>
 
-                  <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[300px]">
-                    <p className="flex gap-x-1 cursor-pointer items-center">
-                      Converted (Naira)
-                      <span>
-                        <TiArrowUnsorted fill="#D0D5DD" size={16} />
-                      </span>
-                    </p>
-                  </th>
+                    <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[300px]">
+                      <p className="flex gap-x-1 cursor-pointer items-center">
+                        Converted (Naira)
+                        <span>
+                          <TiArrowUnsorted fill="#D0D5DD" size={16} />
+                        </span>
+                      </p>
+                    </th>
 
-                  <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[300px]">
-                    Stage
-                  </th>
+                    <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[300px]">
+                      Stage
+                    </th>
 
-                  <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[100px]"></th>
-                </tr>
-              </thead>
-              {filteredData?.length === 0 ? (
+                    <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[100px]"></th>
+                  </tr>
+                </thead>
+                {filteredData?.length === 0 ? (
                   <tbody>
                     <tr>
                       <td colSpan={6} className="text-center py-8">
@@ -333,152 +333,152 @@ const AwaitingApproval = ({}) => {
                     </tr>
                   </tbody>
                 ) : (
-              <tbody>
-                {filteredData?.map((emp) => {
-                  const isSelected = selectedEmployeeIds.includes(emp?.id);
-                  return (
-                    <tr
-                      key={emp.id}
-                      className={`border-b text-[#2F2F33] border-[#E3E3E5] last:border-b-0 ${
-                        isSelected ? "bg-[#FFF9F2]" : ""
-                      }`}
-                    >
-                      <td className="px-6 py-[14px] w-[40px]">
-                        <input
-                          type="checkbox"
-                          className="rounded border-gray-300 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                          checked={isSelected}
-                          onChange={() => toggleSelectEmployee(emp?.id)}
-                          disabled={isRejected(emp?.approved_state)}
-                          title={
-                            isRejected(emp?.approved_state)
-                              ? "Rejected bonuses can't be resubmitted"
-                              : undefined
-                          }
-                          aria-label={`Select ${emp?.employee?.fullname || "employee"}`}
-                        />
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-2">
-                          <div className="h-8 w-8 rounded-full uppercase bg-[#26547C] text-white flex items-center justify-center text-sm font-medium">
-                            {emp?.employee?.fullname
-                              .split(" ")
-                              .slice(0, 2)
-                              .map((n) => n[0])
-                              .join("")}
-                          </div>
-                          <span className=" capitalize text-sm font-medium">
-                            {emp?.employee?.fullname
-                              ?.split(" ")
-                              .slice(0, 2)
-                              .join(" ")}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 text-sm">
-                        {emp?.bonus_type || "—"}
-                      </td>
-                      <td className="px-6 py-4 text-sm">
-                        {emp?.total_hours || "—"} h
-                      </td>
+                  <tbody>
+                    {filteredData?.map((emp) => {
+                      const isSelected = selectedEmployeeIds.includes(emp?.id);
+                      return (
+                        <tr
+                          key={emp.id}
+                          className={`border-b text-[#2F2F33] border-[#E3E3E5] last:border-b-0 ${
+                            isSelected ? "bg-[#FFF9F2]" : ""
+                          }`}
+                        >
+                          <td className="px-6 py-[14px] w-[40px]">
+                            <input
+                              type="checkbox"
+                              className="rounded border-gray-300 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                              checked={isSelected}
+                              onChange={() => toggleSelectEmployee(emp?.id)}
+                              disabled={isRejected(emp?.approved_state)}
+                              title={
+                                isRejected(emp?.approved_state)
+                                  ? "Rejected bonuses can't be resubmitted"
+                                  : undefined
+                              }
+                              aria-label={`Select ${emp?.employee?.fullname || "employee"}`}
+                            />
+                          </td>
+                          <td className="px-6 py-4">
+                            <div className="flex items-center gap-2">
+                              <div className="h-8 w-8 rounded-full uppercase bg-[#26547C] text-white flex items-center justify-center text-sm font-medium">
+                                {emp?.employee?.fullname
+                                  .split(" ")
+                                  .slice(0, 2)
+                                  .map((n) => n[0])
+                                  .join("")}
+                              </div>
+                              <span className=" capitalize text-sm font-medium">
+                                {emp?.employee?.fullname
+                                  ?.split(" ")
+                                  .slice(0, 2)
+                                  .join(" ")}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 text-sm">
+                            {emp?.bonus_type || "—"}
+                          </td>
+                          <td className="px-6 py-4 text-sm">
+                            {emp?.total_hours || "—"} h
+                          </td>
 
-                      <td className="px-6 py-4 text-sm">
-                        {emp?.pay_deno === "naira" ? "₦ " : "$ "}
-                        {emp?.amount || "—"}
-                      </td>
+                          <td className="px-6 py-4 text-sm">
+                            {emp?.pay_deno === "naira" ? "₦ " : "$ "}
+                            {emp?.amount || "—"}
+                          </td>
 
-                      <td className="px-6 py-4 text-sm">
-                        ₦ {emp?.naira_amount || "—"}
-                      </td>
+                          <td className="px-6 py-4 text-sm">
+                            ₦ {emp?.naira_amount || "—"}
+                          </td>
 
-                      <td className="px-6 py-4">
-                        <Badge config={stageBadge(emp?.approved_state)} />
-                      </td>
+                          <td className="px-6 py-4">
+                            <Badge config={stageBadge(emp?.approved_state)} />
+                          </td>
 
-                      <td className="px-6 py-4 text-sm text-[#2F2F33]">
-                        <TableActionMenu
-                          items={[
-                            {
-                              label: "View Details",
-                              onClick: () =>
-                                setDrawerData({
-                                  bonusId: emp.id,
-                                  employeeName: emp.employee?.fullname,
-                                }),
-                            },
-                            {
-                              label: "Edit Bonus",
-                              onClick: () => {
-                                setEditInitialData({
-                                  employeeId: String(emp?.employee?.id),
-                                  bonusType: emp?.bonus_type,
-                                  currency:
-                                    emp?.pay_deno?.toLowerCase() === "naira"
-                                      ? "NGN"
-                                      : "USD",
-                                  amount: emp?.naira_amount,
-                                  rate: emp?.employee?.rate,
-                                  // emp?.naira_amount != null
-                                  //   ? String(emp.naira_amount)
-                                  //   : emp?.naira_amount != null
-                                  //     ? String(emp.naira_amount)
-                                  //     : undefined,
-                                  notes: emp?.reason,
-                                });
-                                setEditBonusId(emp.id);
-                                setModalMode("edit");
-                              },
-                            },
-                            {
-                              label: "Submit for Approval",
-                              disabled: isRejected(emp?.approved_state),
-                              onClick: () => {
-                                setSelectedEmployeeIds([emp.id]);
-                                setSendApprovalOpen(true);
-                              },
-                            },
-                            {
-                              label: "Comments",
-                              onClick: () =>
-                                setCommentsTarget({
-                                  bonusId: emp.id,
-                                  employeeName: emp.employee?.fullname,
-                                }),
-                            },
-                            {
-                              label: "Delete Bonus",
-                              variant: "danger",
-                              onClick: () =>
-                                setDeleteTarget({
-                                  id: emp.id,
-                                  name:
-                                    emp.employee?.fullname || "this employee",
-                                }),
-                            },
-                          ]}
-                        />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-              )}
-            </table>
-            <TablePagination
-              currentPage={inReviewBonusData?.pagination?.page ?? 1}
-              totalPages={inReviewBonusData?.pagination?.total_pages ?? 1}
-              pageSize={pageSize}
-              onPageChange={setPage}
-              onPageSizeChange={(size) => {
-                setPageSize(size);
-                setPage(1);
-              }}
-            />
-          </div>
+                          <td className="px-6 py-4 text-sm text-[#2F2F33]">
+                            <TableActionMenu
+                              items={[
+                                {
+                                  label: "View Details",
+                                  onClick: () =>
+                                    setDrawerData({
+                                      bonusId: emp.id,
+                                      employeeName: emp.employee?.fullname,
+                                    }),
+                                },
+                                {
+                                  label: "Edit Bonus",
+                                  onClick: () => {
+                                    setEditInitialData({
+                                      employeeId: String(emp?.employee?.id),
+                                      bonusType: emp?.bonus_type,
+                                      currency:
+                                        emp?.pay_deno?.toLowerCase() === "naira"
+                                          ? "NGN"
+                                          : "USD",
+                                      amount: emp?.naira_amount,
+                                      rate: emp?.employee?.rate,
+                                      // emp?.naira_amount != null
+                                      //   ? String(emp.naira_amount)
+                                      //   : emp?.naira_amount != null
+                                      //     ? String(emp.naira_amount)
+                                      //     : undefined,
+                                      notes: emp?.reason,
+                                    });
+                                    setEditBonusId(emp.id);
+                                    setModalMode("edit");
+                                  },
+                                },
+                                {
+                                  label: "Submit for Approval",
+                                  disabled: isRejected(emp?.approved_state),
+                                  onClick: () => {
+                                    setSelectedEmployeeIds([emp.id]);
+                                    setSendApprovalOpen(true);
+                                  },
+                                },
+                                {
+                                  label: "Comments",
+                                  onClick: () =>
+                                    setCommentsTarget({
+                                      bonusId: emp.id,
+                                      employeeName: emp.employee?.fullname,
+                                    }),
+                                },
+                                {
+                                  label: "Delete Bonus",
+                                  variant: "danger",
+                                  onClick: () =>
+                                    setDeleteTarget({
+                                      id: emp.id,
+                                      name:
+                                        emp.employee?.fullname ||
+                                        "this employee",
+                                    }),
+                                },
+                              ]}
+                            />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                )}
+              </table>
+              <TablePagination
+                currentPage={inReviewBonusData?.pagination?.page ?? 1}
+                totalPages={inReviewBonusData?.pagination?.total_pages ?? 1}
+                pageSize={pageSize}
+                onPageChange={setPage}
+                onPageSizeChange={(size) => {
+                  setPageSize(size);
+                  setPage(1);
+                }}
+              />
+            </div>
           )}
         </div>
       </div>
-      )}
 
       <SendApprovalModal
         isOpen={sendApprovalOpen}

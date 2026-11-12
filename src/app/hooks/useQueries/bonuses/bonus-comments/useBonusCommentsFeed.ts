@@ -25,6 +25,7 @@ export interface BonusCommentsFeedLatestComment {
   edited: boolean;
   created_at: string;
   updated_at: string;
+  created_ago: string;
   is_author: boolean;
   like_count: number;
   liked_by_me: boolean;

@@ -12,13 +12,8 @@ import { useLeaveRequestDetail } from "@/app/hooks/useQueries/leave/useLeaveRequ
 import {
   useEmployeeLeaveBalance,
   useUpdateLeaveBalance,
-  type BalanceHistoryEntry,
+  type BalanceLeaveItem,
 } from "@/app/hooks/useQueries/leave/useLeaveBalance";
-
-interface EmployeeLeaveProfile {
-  id: number;
-  name: string;
-}
 
 const STATUS_CONFIG: Record<
   string,
@@ -38,39 +33,29 @@ const getStatusConfig = (status: string) =>
     text: "#71717A",
   };
 
-const getEmailFromName = (name: string) =>
-  `${name.replace(/\s+/g, "").toLowerCase()}@gmail.com`;
-
-const EMPLOYEE_PROFILES: Record<number, EmployeeLeaveProfile> = {
-  1: { id: 1, name: "Lanre Ademoye" },
-  2: { id: 2, name: "Grace Udo" },
-  3: { id: 3, name: "Michael Obi" },
-  4: { id: 4, name: "Sarah Chen" },
-  5: { id: 5, name: "Wale Olojo" },
-};
-
 interface BalanceHistoryRow {
   id: number;
-  // Leave type, days and status aren't in this endpoint's response yet —
-  // dummy placeholders here until the backend adds them.
+  // Any field missing from the API falls back to "—".
   leaveType: string;
-  dates: string;
-  days: string;
-  currentBalance: string;
+  leaveWindow: string;
+  duration: string;
   status: string;
   approvedByName: string;
   availableBalance: string;
 }
 
-const toBalanceHistoryRow = (entry: BalanceHistoryEntry): BalanceHistoryRow => ({
+const toBalanceHistoryRow = (entry: BalanceLeaveItem): BalanceHistoryRow => ({
   id: entry.id,
-  leaveType: "Balance adjustment",
-  dates: entry.created_at,
-  days: "—",
-  currentBalance: `${entry.new_balance} days`,
-  status: "approved",
-  approvedByName: entry.adjusted_by,
-  availableBalance: `${entry.previous_balance} days`,
+  leaveType: entry.leave_type || "—",
+  // Already formatted by the API — displayed exactly as returned.
+  leaveWindow: entry.dates_label || "—",
+  duration:
+    entry.duration != null
+      ? `${entry.duration} day${entry.duration === 1 ? "" : "s"}`
+      : "—",
+  status: entry.status?.toLowerCase() ?? "",
+  approvedByName: entry.approved_by || "—",
+  availableBalance: entry.available_balance?.label || "—",
 });
 
 interface EmployeeLeaveDetailScreenProps {
@@ -103,18 +88,17 @@ const EmployeeLeaveDetailScreen = ({
   } = useEmployeeLeaveBalance(employeePk);
 
   const balanceHistory = useMemo(
-    () => (balanceHistoryResponse?.data ?? []).map(toBalanceHistoryRow),
+    () => (balanceHistoryResponse?.leaves ?? []).map(toBalanceHistoryRow),
     [balanceHistoryResponse],
   );
 
   const { mutate: updateLeaveBalance, isPending: isSavingBalance } =
     useUpdateLeaveBalance();
 
-  const dummyProfile = EMPLOYEE_PROFILES[Number(employeeId)];
-  const displayName =
-    leaveRequestDetail?.employee ?? dummyProfile?.name ?? "Employee";
-  const displayEmail =
-    leaveRequestDetail?.employee_email ?? getEmailFromName(displayName);
+  // No made-up fallbacks — until the detail loads (or if it fails, in which
+  // case the error state below is shown) these render as a dash.
+  const displayName = leaveRequestDetail?.employee ?? "—";
+  const displayEmail = leaveRequestDetail?.employee_email ?? "—";
 
   return (
     <div className="flex flex-col gap-6">
@@ -135,14 +119,16 @@ const EmployeeLeaveDetailScreen = ({
           <button
             type="button"
             onClick={() => setIsEditBalanceOpen(true)}
-            className="h-9 px-3 flex items-center gap-2 rounded-md border border-[#E3E3E5] bg-[#F1F1F2] text-sm font-medium text-[#2F2F33]"
+            disabled={!employeePk}
+            className="h-9 px-3 flex items-center gap-2 rounded-md border border-[#E3E3E5] bg-[#F1F1F2] text-sm font-medium text-[#2F2F33] disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Edit current balance
           </button>
           <button
             type="button"
             onClick={() => setIsRaiseRequestOpen(true)}
-            className="h-9 px-3 py-2 rounded-md bg-[#E37915] text-sm font-semibold text-white"
+            disabled={!employeePk}
+            className="h-9 px-3 py-2 rounded-md bg-[#E37915] text-sm font-semibold text-white disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Add leave request
           </button>
@@ -208,109 +194,119 @@ const EmployeeLeaveDetailScreen = ({
         </div>
       ) : null}
 
-      <div className="bg-white rounded-lg border border-[#E3E3E5] overflow-hidden">
-        {isBalanceHistoryLoading ? (
-          <LoadingState message="Loading balance history..." className="py-10" />
-        ) : isBalanceHistoryError ? (
-          <ErrorFetch
-            message={
-              balanceHistoryError?.message ||
-              "Error fetching balance history, please try again."
-            }
-            onRefetch={() => refetchBalanceHistory()}
-            smallWindow
-          />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-[#F7F7F7]">
-                <tr>
-                  <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A]">
-                    Leave Type
-                  </th>
-                  <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A]">
-                    Dates
-                  </th>
-                  <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A]">
-                    Days
-                  </th>
-                  <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A]">
-                    Current balance
-                  </th>
-                  <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A]">
-                    Status
-                  </th>
-                  <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A]">
-                    Approved by
-                  </th>
-                  <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A]">
-                    Available balance
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {balanceHistory.length === 0 ? (
+      {/* Balance history is keyed off employee_pk from the detail response, so
+          it's only shown once that has loaded — otherwise a failed detail
+          fetch would show a misleading "No balance history yet". */}
+      {leaveRequestDetail && (
+        <div className="bg-white rounded-lg border border-[#E3E3E5] overflow-hidden">
+          {isBalanceHistoryLoading ? (
+            <LoadingState
+              message="Loading balance history..."
+              className="py-10"
+            />
+          ) : isBalanceHistoryError ? (
+            <ErrorFetch
+              message={
+                balanceHistoryError?.message ||
+                "Error fetching balance history, please try again."
+              }
+              onRefetch={() => refetchBalanceHistory()}
+              smallWindow
+            />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className="bg-[#F7F7F7]">
                   <tr>
-                    <td
-                      colSpan={7}
-                      className="text-center py-12 text-sm text-[#71717A]"
-                    >
-                      No balance history yet
-                    </td>
+                    <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A]">
+                      Leave Type
+                    </th>
+                    <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A]">
+                      Leave Window
+                    </th>
+                    <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A]">
+                      Duration
+                    </th>
+                    <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A]">
+                      Status
+                    </th>
+                    <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A]">
+                      Approved by
+                    </th>
+                    <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A]">
+                      Available balance
+                    </th>
                   </tr>
-                ) : (
-                  balanceHistory.map((row) => {
-                    const statusConfig = getStatusConfig(row.status);
-                    return (
-                      <tr
-                        key={row.id}
-                        className="border-b border-[#E3E3E5] last:border-b-0"
+                </thead>
+                <tbody>
+                  {balanceHistory.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={6}
+                        className="text-center py-12 text-sm text-[#71717A]"
                       >
-                        <td className="px-6 py-4 text-sm text-[#2F2F33]">
-                          {row.leaveType}
-                        </td>
-                        <td className="px-6 py-4 text-sm text-[#2F2F33]">
-                          {row.dates}
-                        </td>
-                        <td className="px-6 py-4 text-sm text-[#2F2F33]">
-                          {row.days}
-                        </td>
-                        <td className="px-6 py-4 text-sm text-[#2F2F33]">
-                          {row.currentBalance}
-                        </td>
-                        <td className="px-6 py-4">
-                          <span
-                            className="px-2 py-0.5 rounded-2xl text-xs font-medium"
-                            style={{
-                              backgroundColor: statusConfig.bg,
-                              color: statusConfig.text,
-                            }}
-                          >
-                            {statusConfig.label}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4">
-                          <div className="flex items-center gap-3">
-                            <div className="size-10 rounded-full bg-[#26547C] text-white flex items-center justify-center text-base font-medium flex-shrink-0">
-                              {getInitials(row.approvedByName)}
-                            </div>
-                            <span className="text-sm font-medium text-[#2F2F33]">
-                              {row.approvedByName}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 text-sm text-[#2F2F33]">
-                          {row.availableBalance}
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+                        No leave history yet
+                      </td>
+                    </tr>
+                  ) : (
+                    balanceHistory.map((row) => {
+                      const statusConfig = getStatusConfig(row.status);
+                      return (
+                        <tr
+                          key={row.id}
+                          className="border-b border-[#E3E3E5] last:border-b-0"
+                        >
+                          <td className="px-6 py-4 text-sm text-[#2F2F33]">
+                            {row.leaveType}
+                          </td>
+                          <td className="px-6 py-4 text-sm text-[#2F2F33]">
+                            {row.leaveWindow}
+                          </td>
+                          <td className="px-6 py-4 text-sm text-[#2F2F33]">
+                            {row.duration}
+                          </td>
+                          <td className="px-6 py-4">
+                            {row.status ? (
+                              <span
+                                className="px-2 py-0.5 rounded-2xl text-xs font-medium"
+                                style={{
+                                  backgroundColor: statusConfig.bg,
+                                  color: statusConfig.text,
+                                }}
+                              >
+                                {statusConfig.label}
+                              </span>
+                            ) : (
+                              <span className="text-sm text-[#2F2F33]">—</span>
+                            )}
+                          </td>
+                          <td className="px-6 py-4">
+                            {row.approvedByName === "—" ? (
+                              <span className="text-sm text-[#2F2F33]">—</span>
+                            ) : (
+                              <div className="flex items-center gap-3">
+                                <div className="size-10 rounded-full bg-[#26547C] text-white flex items-center justify-center text-base font-medium flex-shrink-0">
+                                  {getInitials(row.approvedByName)}
+                                </div>
+                                <span className="text-sm font-medium text-[#2F2F33]">
+                                  {row.approvedByName}
+                                </span>
+                              </div>
+                            )}
+                          </td>
+                          <td className="px-6 py-4 text-sm text-[#2F2F33]">
+                            {row.availableBalance}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
 
       <EditLeaveBalanceModal
         isOpen={isEditBalanceOpen}

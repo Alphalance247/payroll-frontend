@@ -3,10 +3,22 @@ import axiosInstance from "@/app/utils/axios";
 import { AxiosError } from "axios";
 
 export interface EmployeeOnLeaveItem {
-  start_date: string;
-  end_date: string;
+  id: number;
   status: string;
   employee: string;
+  employee_pk: number;
+  employee_email: string;
+  leave_type: string;
+  start_date: string;
+  end_date: string;
+  leave_window: string;
+  start_date_iso: string;
+  end_date_iso: string;
+  duration: number;
+  days: number;
+  date_requested: string;
+  date_approved: string | null;
+  approved_by: string | null;
 }
 
 export interface EmployeesOnLeaveResponse {

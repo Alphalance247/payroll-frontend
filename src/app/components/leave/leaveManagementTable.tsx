@@ -53,8 +53,13 @@ const LeaveManagementTable = () => {
     );
   };
 
+  // This tab only lists requests awaiting approval — approved/rejected ones
+  // are dropped here (they show up in the leave history instead).
   const leaveRequests = useMemo(
-    () => (data?.leaves ?? []).map(toLeaveRequest),
+    () =>
+      (data?.leaves ?? [])
+        .map(toLeaveRequest)
+        .filter((req) => req.status === "pending"),
     [data],
   );
 
@@ -178,7 +183,7 @@ const LeaveManagementTable = () => {
                     >
                       {search
                         ? `No results found for "${search}"`
-                        : "No leave requests yet"}
+                        : "No pending leave requests"}
                     </td>
                   </tr>
                 ) : (
