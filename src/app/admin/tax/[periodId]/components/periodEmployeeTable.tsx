@@ -13,6 +13,7 @@ import {
 } from "@/app/hooks/useQueries/tax/useMarkTaxPaid";
 import { useExportTaxReport } from "@/app/hooks/useQueries/tax/useExportTaxReport";
 import MarkTaxPaidModal from "./markTaxPaidModal";
+import { getInitials } from "@/app/utils/getInitials";
 
 export interface EmployeeTaxRecord {
   id: string;
@@ -34,14 +35,6 @@ const AVATAR_COLORS = [
   "#1C4B52",
   "#4B1C3A",
 ];
-
-const getInitials = (name: string) =>
-  name
-    .split(" ")
-    .map((p) => p[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
 
 const getAvatarColor = (name: string) =>
   AVATAR_COLORS[

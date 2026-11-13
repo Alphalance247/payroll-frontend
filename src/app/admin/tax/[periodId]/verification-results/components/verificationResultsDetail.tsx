@@ -16,6 +16,7 @@ import {
   useTaxVerificationResult,
   type TaxVerificationRecordItem,
 } from "@/app/hooks/useQueries/tax/useTaxVerification";
+import { getInitials } from "@/app/utils/getInitials";
 
 const STATUS_BADGE_STYLES: Record<string, string> = {
   // Remittance statuses
@@ -46,14 +47,6 @@ const fromSlug = (slug: string) => {
   const year = parts[1];
   return { full: `${month} ${year}`, short: `${month.slice(0, 3)} ${year}` };
 };
-
-const getInitials = (name: string) =>
-  name
-    .split(" ")
-    .slice(0, 2)
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase();
 
 const BADGE_BASE =
   "inline-flex items-center text-xs font-medium rounded-[1rem] px-2.5 py-1";

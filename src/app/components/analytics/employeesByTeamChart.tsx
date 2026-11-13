@@ -73,6 +73,10 @@ const EmployeesByTeamChart = () => {
     count: item.count,
   }));
 
+  // Team names can wrap to 3 lines — give each row enough height so
+  // neighboring labels don't overlap, instead of a fixed chart height.
+  const chartHeight = Math.max(220, teamData.length * 56);
+
   return (
     <div className="grid grid-cols-2">
       <div className="bg-white rounded-xl border border-[#E3E3E5]">
@@ -83,7 +87,11 @@ const EmployeesByTeamChart = () => {
         </div>
 
         <div className="p-6">
-          <ChartContainer config={chartConfig} className="h-80 w-full">
+          <ChartContainer
+            config={chartConfig}
+            className="w-full"
+            style={{ height: chartHeight }}
+          >
             <BarChart
               accessibilityLayer
               data={teamData}

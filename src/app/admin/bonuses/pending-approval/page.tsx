@@ -37,6 +37,9 @@ import {
   useReviewMultipleBonuses,
   type ReviewAction,
 } from "@/app/hooks/useQueries/bonuses/useReviewBonus";
+import { FaRegComment } from "react-icons/fa";
+import CommentsSideDrawer from "@/app/common/sideDrawer/commentsSideDrawer";
+import EmployeeCommentsSideDrawer from "@/app/common/sideDrawer/employeeCommentsSideDrawer";
 
 const BONUS_TYPE_OPTIONS = [
   { label: "All bonus", value: "all" },
@@ -87,6 +90,11 @@ const PendingApproval = () => {
   const [requestChangesOpen, setRequestChangesOpen] = useState(false);
   const [approveOpen, setApproveOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
+  const [isCommentsDrawerOpen, setIsCommentsDrawerOpen] = useState(false);
+  const [commentsTarget, setCommentsTarget] = useState<{
+    bonusId: number;
+    employeeName?: string;
+  } | null>(null);
 
   const { mutate: reviewSingle, isPending: singlePending } = useReviewBonus();
   const { mutate: reviewMultiple, isPending: multiplePending } =
@@ -232,6 +240,16 @@ const PendingApproval = () => {
             >
               Approve Bonus
             </Button>
+
+            <button
+              type="button"
+              onClick={() => setIsCommentsDrawerOpen(true)}
+              className="relative size-9 flex items-center justify-center rounded-md bg-[#F1F1F2] border border-[#E3E3E5]"
+            >
+              <span className="size-3 absolute top-[-6px] right-[-4px] bg-[#DC2626] rounded-full" />
+
+              <FaRegComment size={18} className="text-[#2F2F33]" />
+            </button>
           </div>
         </div>
 
@@ -471,6 +489,14 @@ const PendingApproval = () => {
                                   },
                                   variant: "danger",
                                 },
+                                {
+                                  label: "Comments",
+                                  onClick: () =>
+                                    setCommentsTarget({
+                                      bonusId: emp.id,
+                                      employeeName: emp.employee?.fullname,
+                                    }),
+                                },
                               ]}
                             />
                           </td>
@@ -566,6 +592,22 @@ const PendingApproval = () => {
             onSubmit={() => setDrawerData(null)}
           />
         )}
+
+        <CommentsSideDrawer
+          isOpen={isCommentsDrawerOpen}
+          onClose={() => setIsCommentsDrawerOpen(false)}
+          onOpenConversation={(bonusId, employeeName) => {
+            setIsCommentsDrawerOpen(false);
+            setCommentsTarget({ bonusId, employeeName });
+          }}
+        />
+
+        <EmployeeCommentsSideDrawer
+          isOpen={commentsTarget !== null}
+          onClose={() => setCommentsTarget(null)}
+          bonusId={commentsTarget?.bonusId ?? null}
+          employeeName={commentsTarget?.employeeName}
+        />
       </main>
     </DashboardLayout>
   );

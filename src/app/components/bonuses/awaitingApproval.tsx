@@ -27,6 +27,9 @@ import LoadingState from "@/app/common/loadingState";
 import ErrorFetch from "@/app/common/errorFetch";
 import { useAllBonusRetrieveList } from "@/app/hooks/useQueries/bonuses/useAllBonusRetrieve";
 import { useDeleteBonus } from "@/app/hooks/useQueries/bonuses/useDeleteBonus";
+import { FaRegComment } from "react-icons/fa";
+import CommentsSideDrawer from "@/app/common/sideDrawer/commentsSideDrawer";
+import EmployeeCommentsSideDrawer from "@/app/common/sideDrawer/employeeCommentsSideDrawer";
 
 const isRejected = (state?: string) => {
   const s = state?.toLowerCase();
@@ -49,6 +52,11 @@ const AwaitingApproval = ({}) => {
   const queryClient = useQueryClient();
   const selectAllCheckboxRef = useRef<HTMLInputElement>(null);
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<number[]>([]);
+  const [isCommentsDrawerOpen, setIsCommentsDrawerOpen] = useState(false);
+  const [commentsTarget, setCommentsTarget] = useState<{
+    bonusId: number;
+    employeeName?: string;
+  } | null>(null);
   const [pageSize, setPageSize] = useState<number | undefined>(undefined);
   const [page, setPage] = useState<number | undefined>(undefined);
 
@@ -191,6 +199,16 @@ const AwaitingApproval = ({}) => {
                 ? "Resubmit bonus for Approval"
                 : "Submit for Approval"}
             </Button>
+
+            <button
+              type="button"
+              onClick={() => setIsCommentsDrawerOpen(true)}
+              className="relative size-9 flex items-center justify-center rounded-md bg-[#F1F1F2] border border-[#E3E3E5]"
+            >
+              <span className="size-3 absolute top-[-6px] right-[-4px] bg-[#DC2626] rounded-full" />
+
+              <FaRegComment size={18} className="text-[#2F2F33]" />
+            </button>
           </div>
         </div>
 
@@ -420,6 +438,14 @@ const AwaitingApproval = ({}) => {
                                   },
                                 },
                                 {
+                                  label: "Comments",
+                                  onClick: () =>
+                                    setCommentsTarget({
+                                      bonusId: emp.id,
+                                      employeeName: emp.employee?.fullname,
+                                    }),
+                                },
+                                {
                                   label: "Delete Bonus",
                                   variant: "danger",
                                   onClick: () =>
@@ -453,7 +479,6 @@ const AwaitingApproval = ({}) => {
           )}
         </div>
       </div>
-      {/* )} */}
 
       <SendApprovalModal
         isOpen={sendApprovalOpen}
@@ -480,7 +505,6 @@ const AwaitingApproval = ({}) => {
             modalMode === "edit" ? (editBonusId ?? undefined) : undefined
           }
           initialData={modalMode === "edit" ? editInitialData : undefined}
-
           onClose={() => setModalMode(null)}
           onSaveDraft={() => setModalMode(null)}
           onSubmit={(_data, createAnother) => {
@@ -510,6 +534,22 @@ const AwaitingApproval = ({}) => {
         onConfirm={() => {
           if (deleteTarget) deleteBonus(deleteTarget.id);
         }}
+      />
+
+      <CommentsSideDrawer
+        isOpen={isCommentsDrawerOpen}
+        onClose={() => setIsCommentsDrawerOpen(false)}
+        onOpenConversation={(bonusId, employeeName) => {
+          setIsCommentsDrawerOpen(false);
+          setCommentsTarget({ bonusId, employeeName });
+        }}
+      />
+
+      <EmployeeCommentsSideDrawer
+        isOpen={commentsTarget !== null}
+        onClose={() => setCommentsTarget(null)}
+        bonusId={commentsTarget?.bonusId ?? null}
+        employeeName={commentsTarget?.employeeName}
       />
     </div>
   );

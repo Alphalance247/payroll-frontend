@@ -4,6 +4,7 @@ import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import Button from "@/app/common/Button";
 import LoadingState from "@/app/common/loadingState";
 import { useGetBonusDetails } from "@/app/hooks/useQueries/bonuses/useGetBonusDetails";
+import { getInitials } from "@/app/utils/getInitials";
 
 export interface BonusDrawerData {
   bonusId: number;
@@ -19,14 +20,6 @@ interface BonusSideDrawerProps {
   onPrev?: () => void;
   onNext?: () => void;
 }
-
-const getInitials = (name: string) =>
-  name
-    .split(" ")
-    .slice(0, 2)
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase();
 
 const NavIconBtn = ({
   onClick,
