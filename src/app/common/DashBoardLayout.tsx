@@ -2,6 +2,7 @@
 import React, { ReactNode } from "react";
 import Sidebar from "./sideBar";
 import TopBar from "./topBar";
+import AssistantWidget from "../components/assistant/assistantWidget";
 
 const DashboardLayout = ({ children }: { children: ReactNode }) => {
   return (
@@ -12,6 +13,8 @@ const DashboardLayout = ({ children }: { children: ReactNode }) => {
         <Sidebar />
         <>{children}</>
       </div>
+
+      <AssistantWidget />
     </div>
   );
 };
