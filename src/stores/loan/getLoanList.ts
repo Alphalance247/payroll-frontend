@@ -17,10 +17,13 @@ interface loanListDataStore {
     due_date: string;
     disburse: boolean;
     employee: string;
+    eligibility: string;
     id: string;
     repayment_schedule: string;
     estimated_repayment_date: string;
     status: string;
+    created: string;
+    monthly_repayment: string;
   }[];
 }
 
