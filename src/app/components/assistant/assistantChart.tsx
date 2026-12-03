@@ -30,7 +30,14 @@ type ChartBlock = Extract<ChatBlock, { type: "chart" }>;
 // payroll.tsx donuts), so assistant charts match the rest of the app.
 const BAR_COLORS = ["#54BCD5", "#EA7B17", "#3B82F6", "#8B5CF6"];
 const LINE_COLORS = ["#6366F1", "#EA7B17", "#54BCD5", "#8B5CF6"];
-const PIE_COLORS = ["#F5B971", "#78D6E0", "#2E6171", "#009BC0", "#EA7B17", "#8B5CF6"];
+const PIE_COLORS = [
+  "#F5B971",
+  "#78D6E0",
+  "#2E6171",
+  "#009BC0",
+  "#EA7B17",
+  "#8B5CF6",
+];
 
 // Width reserved per category so crowded charts scroll sideways instead of
 // squashing their labels together.
@@ -46,10 +53,10 @@ const AssistantChart = ({ block }: { block: ChartBlock }) => {
   if (data.length === 0 || series.length === 0) return null;
 
   const money = (value: number) => `${currency}${value.toLocaleString()}`;
-  const tooltipFormatter = (value: unknown, name: unknown): [string, string] => [
-    money(Number(value)),
-    String(name),
-  ];
+  const tooltipFormatter = (
+    value: unknown,
+    name: unknown,
+  ): [string, string] => [money(Number(value)), String(name)];
 
   // Series/category keys come from the backend and may contain spaces or
   // symbols, which break the `--color-*` CSS variables shadcn generates. Use
@@ -67,7 +74,10 @@ const AssistantChart = ({ block }: { block: ChartBlock }) => {
     const isLine = chartType === "line";
     const palette = isLine ? LINE_COLORS : BAR_COLORS;
     const config = series.reduce<ChartConfig>((acc, s, i) => {
-      acc[seriesIds[i]] = { label: s.label, color: palette[i % palette.length] };
+      acc[seriesIds[i]] = {
+        label: s.label,
+        color: palette[i % palette.length],
+      };
       return acc;
     }, {});
 
@@ -134,8 +144,16 @@ const AssistantChart = ({ block }: { block: ChartBlock }) => {
                     x2="0"
                     y2="1"
                   >
-                    <stop offset="5%" stopColor={`var(--color-${id})`} stopOpacity={0.15} />
-                    <stop offset="95%" stopColor={`var(--color-${id})`} stopOpacity={0} />
+                    <stop
+                      offset="5%"
+                      stopColor={`var(--color-${id})`}
+                      stopOpacity={0.15}
+                    />
+                    <stop
+                      offset="95%"
+                      stopColor={`var(--color-${id})`}
+                      stopOpacity={0}
+                    />
                   </linearGradient>
                 ))}
               </defs>
@@ -296,9 +314,8 @@ const AssistantChart = ({ block }: { block: ChartBlock }) => {
 
       {chartType === "pie" ? renderPie() : renderCartesian()}
 
-      {summary && (
-        <p className="text-sm leading-5 text-[#3F3F46]">{summary}</p>
-      )}
+      {summary && <p className="text-sm leading-5 text-[#3F3F46]">{summary}</p>}
+
       {tags && tags.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {tags.map((tag) => (
