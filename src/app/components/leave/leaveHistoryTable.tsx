@@ -130,6 +130,9 @@ const LeaveHistoryTable = () => {
                     Leave Type
                   </th>
                   <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A] whitespace-nowrap">
+                    Available Balance
+                  </th>
+                  <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A] whitespace-nowrap">
                     Dates
                   </th>
                   <th className="px-6 py-3.5 text-left whitespace-nowrap">
@@ -151,7 +154,7 @@ const LeaveHistoryTable = () => {
                 {paginatedHistory.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={8}
+                      colSpan={9}
                       className="text-center py-12 text-sm text-[#71717A]"
                     >
                       {search
@@ -198,6 +201,9 @@ const LeaveHistoryTable = () => {
                         </td>
                         <td className="px-6 py-4 text-sm text-[#2F2F33] whitespace-nowrap">
                           {entry.leaveType}
+                        </td>
+                        <td className="px-6 py-4 text-left text-xs font-medium text-[#71717A] whitespace-nowrap">
+                          {entry.allocatedBalance} days
                         </td>
                         <td className="px-6 py-4 text-sm text-[#2F2F33] whitespace-nowrap">
                           {entry.dates}
