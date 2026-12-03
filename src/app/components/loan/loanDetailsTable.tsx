@@ -90,28 +90,31 @@ const LoanDetailsTable = ({ data }: { data: loadData }) => {
               <th className="px-6 py-[14px] w-[40px]">
                 <input type="checkbox" className="rounded border-gray-300" />
               </th>
-              <th className="px-6 py-[14px] text-start text-sm font-medium w-[20px] text-[#71717A]">
+              <th className="px-6 py-[14px] text-start text-sm font-medium w-[200px] text-[#71717A]">
                 Request ID
               </th>
+
               <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[230px]">
                 <p className="flex gap-x-1 cursor-pointer items-center">
                   Name{" "}
                 </p>
               </th>
-              <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[200px]">
+
+              <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[250px]">
                 <p className="flex gap-x-1 cursor-pointer items-center">
-                  Repayment Term
-                </p>
-              </th>
-              <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[200px]">
-                <p className="flex gap-x-1 cursor-pointer items-center">
-                  Amount
+                  Loan Eligibility
                 </p>
               </th>
 
               <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[200px]">
                 <p className="flex gap-x-1 cursor-pointer items-center">
-                  Estimated final repayment date
+                  Loan Amount
+                </p>
+              </th>
+
+              <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[200px]">
+                <p className="flex gap-x-1 cursor-pointer items-center">
+                  Monthly Repayment
                 </p>
               </th>
 
@@ -120,11 +123,13 @@ const LoanDetailsTable = ({ data }: { data: loadData }) => {
                   Date Disbursed
                 </p>
               </th>
+
               <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[160px]">
                 <p className="flex gap-x-1 cursor-pointer items-center">
                   Status
                 </p>
               </th>
+
               <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[200px]">
                 <p className="flex gap-x-1 cursor-pointer items-center"></p>
               </th>
@@ -134,7 +139,7 @@ const LoanDetailsTable = ({ data }: { data: loadData }) => {
           {data?.data?.length === 0 ? (
             <tbody>
               <tr>
-                <td colSpan={6} className="text-center py-8">
+                <td colSpan={7} className="text-center py-8">
                   No Loan Request found
                 </td>
               </tr>
@@ -170,12 +175,15 @@ const LoanDetailsTable = ({ data }: { data: loadData }) => {
                   <td className="px-6 py-4 text-[#2F2F33] text-base">
                     {emp?.repayment_schedule}
                   </td>
+
                   <td className="px-6 py-4 text-base text-[#2F2F33]">
                     ₦ {emp?.amount}
                   </td>
+
                   <td className="px-6 py-4 text-base text-[#2F2F33]">
-                    {emp?.estimated_repayment_date || "N/A"}
+                    ₦ {emp?.amount}
                   </td>
+
                   <td className="px-6 py-4 text-base text-[#2F2F33]">
                     {emp?.date_disburse || "N/A"}
                   </td>
@@ -298,8 +306,8 @@ const LoanDetailsTable = ({ data }: { data: loadData }) => {
             ) : (
               <>
                 <RequestDetails />
-                <LoanHistory />
                 <CurrentLoanActivity setIsOpen={setIsOpen} />
+                <LoanHistory />
               </>
             )}
           </div>
