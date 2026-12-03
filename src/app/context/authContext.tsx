@@ -8,6 +8,7 @@ import {
   useEffect,
   ReactNode,
 } from "react";
+import { clearAssistantSession } from "../components/assistant/data/assistantSessionStorage";
 
 type User = {
   email: string;
@@ -74,6 +75,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       localStorage.removeItem("access");
       localStorage.removeItem("refresh");
       localStorage.removeItem("user");
+      // The next user on this tab mustn't inherit the open assistant chat.
+      clearAssistantSession();
       setUser(null);
       router.push("/login");
     } finally {
