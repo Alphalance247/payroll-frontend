@@ -157,7 +157,7 @@ const LeaveManagementTable = () => {
                     Leave Type
                   </th>
                   <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A] whitespace-nowrap">
-                    Allocated Balance
+                    Available Balance
                   </th>
                   <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A] whitespace-nowrap">
                     Period

@@ -19,6 +19,7 @@ export interface LeaveRequestItem {
   submitted_label: string;
   dates_label: string;
   current_balance?: { days: number; hours: number; label: string } | null;
+  available_balance?: { days: number; hours: number; label: string } | null;
 }
 
 export interface LeaveRequestsSummary {
@@ -67,7 +68,7 @@ export const toLeaveRequest = (item: LeaveRequestItem): LeaveRequest => ({
   employeeName: item?.employee,
   leaveType: item?.leave_type,
   // Already formatted by the API; dash if it's missing.
-  allocatedBalance: item?.current_balance?.days?.toString() || "—",
+  allocatedBalance: item?.available_balance?.days?.toString() || "—",
   // Concatenating two already-formatted date strings, not reformatting
   // either of them — they're left exactly as the API returns them.
   dates: item?.dates_label,
