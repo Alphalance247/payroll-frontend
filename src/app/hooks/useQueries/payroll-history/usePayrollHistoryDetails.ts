@@ -29,6 +29,9 @@ export interface data {
       payday: string;
       total_tax: string;
       rates: payrollRate[];
+      exchange_rate: {
+        official_rate_display: string;
+      };
       payslips: {
         id: string;
         net_pay: string;

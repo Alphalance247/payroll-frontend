@@ -65,7 +65,10 @@ const PayrollHistoryDetailsPage = ({ historyID }: { historyID: string }) => {
                 ) : (
                   <>
                     <HistoryOverview
-                      historyID={historyID}
+                      historyID={
+                        data?.data?.data?.exchange_rate
+                          ?.official_rate_display || "N/A"
+                      }
                       approvedOn={data?.data?.data?.approved_on || "N/A"}
                       approvedBy={
                         data?.data?.data?.approved_by?.fullname || "N/A"

@@ -136,7 +136,7 @@ const LeaveManagementTable = () => {
         <>
           {/* Table */}
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1300px]">
+            <table className="w-full min-w-[1400px]">
               <thead className="bg-[#F7F7F7]">
                 <tr>
                   <th className="px-6 py-3.5 w-[40px]">
@@ -152,6 +152,9 @@ const LeaveManagementTable = () => {
                       Employee
                       <ChevronsUpDown size={14} strokeWidth={1.5} />
                     </span>
+                  </th>
+                  <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A] whitespace-nowrap">
+                    Team
                   </th>
                   <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A] whitespace-nowrap">
                     Leave Type
@@ -226,6 +229,10 @@ const LeaveManagementTable = () => {
                             </span>
                           </button>
                         </td>
+                        <td className="px-6 py-4 text-sm text-[#2F2F33] whitespace-nowrap">
+                          {req?.team}
+                        </td>
+
                         <td className="px-6 py-4 text-sm text-[#2F2F33] whitespace-nowrap">
                           {req.leaveType}
                         </td>
