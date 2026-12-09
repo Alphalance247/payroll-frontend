@@ -15,12 +15,12 @@ const HistoryOverview = ({
 }) => {
   const payrollHistoryData = [
     {
-      payrollId: `PR-${historyID}`,
-      totalPayroll: `₦ ${fundStatus}`,
-      payhead: "Payroll ID",
-      subhead: "Unique identifier for the payroll",
-      heading2: "Total Payroll",
-      subhead2: "Total Amount paid out",
+      payrollId: `₦ ${fundStatus} `,
+      totalPayroll: `₦ ${historyID}`,
+      payhead: " Total Payroll",
+      subhead: "Total Amount paid out",
+      heading2: " Conversion Rate",
+      subhead2: " Units of currency used for payroll",
     },
     {
       payrollId: approvalTimestamp,
