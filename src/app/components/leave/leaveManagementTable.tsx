@@ -136,7 +136,7 @@ const LeaveManagementTable = () => {
         <>
           {/* Table */}
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1300px]">
+            <table className="w-full min-w-[1400px]">
               <thead className="bg-[#F7F7F7]">
                 <tr>
                   <th className="px-6 py-3.5 w-[40px]">
@@ -154,10 +154,16 @@ const LeaveManagementTable = () => {
                     </span>
                   </th>
                   <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A] whitespace-nowrap">
+                    Team
+                  </th>
+                  <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A] whitespace-nowrap">
                     Leave Type
                   </th>
                   <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A] whitespace-nowrap">
-                    Dates
+                    Available Balance
+                  </th>
+                  <th className="px-6 py-3.5 text-left text-xs font-medium text-[#71717A] whitespace-nowrap">
+                    Period
                   </th>
                   <th className="px-6 py-3.5 text-left whitespace-nowrap">
                     <span className="inline-flex items-center gap-2 text-xs font-medium text-[#71717A]">
@@ -178,7 +184,7 @@ const LeaveManagementTable = () => {
                 {paginatedRequests.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={8}
+                      colSpan={9}
                       className="text-center py-12 text-sm text-[#71717A]"
                     >
                       {search
@@ -189,7 +195,9 @@ const LeaveManagementTable = () => {
                 ) : (
                   paginatedRequests.map((req) => {
                     const isSelected = selectedIds.includes(req.id);
-                    const statusConfig = getLeaveRequestStatusConfig(req.status);
+                    const statusConfig = getLeaveRequestStatusConfig(
+                      req.status,
+                    );
                     return (
                       <tr
                         key={req.id}
@@ -222,7 +230,14 @@ const LeaveManagementTable = () => {
                           </button>
                         </td>
                         <td className="px-6 py-4 text-sm text-[#2F2F33] whitespace-nowrap">
+                          {req?.team}
+                        </td>
+
+                        <td className="px-6 py-4 text-sm text-[#2F2F33] whitespace-nowrap">
                           {req.leaveType}
+                        </td>
+                        <td className="px-6 py-4 text-sm text-[#2F2F33] whitespace-nowrap">
+                          {req.allocatedBalance} days
                         </td>
                         <td className="px-6 py-4 text-sm text-[#2F2F33] whitespace-nowrap">
                           {req.dates}

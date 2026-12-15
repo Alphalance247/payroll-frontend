@@ -26,11 +26,15 @@ const CurrentLoanActivity = ({
     },
     {
       label: "Due Date",
-      value: data?.data?.due_date || "N/A",
+      value: data?.data?.estimated_repayment_date || "N/A",
     },
     {
       label: "Repayment schedule",
       value: data?.data?.repayment_schedule,
+    },
+    {
+      label: "Amount Paid So Far",
+      value: data?.data?.amount_paid_so_far,
     },
   ];
 

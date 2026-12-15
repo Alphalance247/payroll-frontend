@@ -55,7 +55,7 @@ const toBalanceHistoryRow = (entry: BalanceLeaveItem): BalanceHistoryRow => ({
       : "—",
   status: entry.status?.toLowerCase() ?? "",
   approvedByName: entry.approved_by || "—",
-  availableBalance: entry.available_balance?.label || "—",
+  availableBalance: entry.available_balance?.days.toString() || "—",
 });
 
 interface EmployeeLeaveDetailScreenProps {
@@ -137,7 +137,7 @@ const EmployeeLeaveDetailScreen = ({
 
       {isDetailLoading ? (
         <LoadingState
-          message="Loading current leave request..."
+          message="Loading latest leave request..."
           className="py-10"
         />
       ) : isDetailError ? (
@@ -153,7 +153,7 @@ const EmployeeLeaveDetailScreen = ({
         <div className="p-6 bg-[#F7F7F7] rounded-lg border border-[#E3E3E5] flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <span className="text-xs font-medium uppercase tracking-wide text-[#71717A]">
-              Current leave request
+              Latest leave request
             </span>
             <div className="flex items-center gap-2">
               <span className="text-base font-medium text-[#2F2F33]">
@@ -295,7 +295,7 @@ const EmployeeLeaveDetailScreen = ({
                             )}
                           </td>
                           <td className="px-6 py-4 text-sm text-[#2F2F33]">
-                            {row.availableBalance}
+                            {row.availableBalance} days
                           </td>
                         </tr>
                       );
@@ -311,8 +311,12 @@ const EmployeeLeaveDetailScreen = ({
       <EditLeaveBalanceModal
         isOpen={isEditBalanceOpen}
         onClose={() => setIsEditBalanceOpen(false)}
-        initialTotalBalance={leaveRequestDetail?.available_balance?.label ?? ""}
-        initialCurrentBalance={leaveRequestDetail?.current_balance?.label ?? ""}
+        initialTotalBalance={
+          leaveRequestDetail?.available_balance?.days.toString() ?? ""
+        }
+        initialCurrentBalance={
+          leaveRequestDetail?.current_balance?.days.toString() ?? ""
+        }
         isSaving={isSavingBalance}
         onSave={(totalBalance, currentBalance) => {
           if (!employeePk) return;

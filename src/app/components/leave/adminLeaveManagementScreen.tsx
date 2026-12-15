@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import TableActionMenu from "@/app/common/tableActionMenu";
 import LeaveManagementTable from "./leaveManagementTable";
 import ActiveLeaveTable from "./activeLeaveTable";
+import TeamClashBanner from "./teamClashBanner";
 import RaiseLeaveRequestModal from "./raiseLeaveRequestModal";
 
 // Top-level Leave Management screen for the redesign. "More Actions" →
@@ -63,7 +64,12 @@ const AdminLeaveManagementScreen = () => {
         ))}
       </div>
 
-      {activeTab === "Pending" && <LeaveManagementTable />}
+      {activeTab === "Pending" && (
+        <>
+          <TeamClashBanner />
+          <LeaveManagementTable />
+        </>
+      )}
       {activeTab === "Active (On Leave)" && <ActiveLeaveTable />}
 
       <RaiseLeaveRequestModal

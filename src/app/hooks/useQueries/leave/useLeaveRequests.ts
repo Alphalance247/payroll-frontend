@@ -18,6 +18,11 @@ export interface LeaveRequestItem {
   updated_at: string;
   submitted_label: string;
   dates_label: string;
+  current_balance?: { days: number; hours: number; label: string } | null;
+  available_balance?: { days: number; hours: number; label: string } | null;
+  team: {
+    name: string;
+  };
 }
 
 export interface LeaveRequestsSummary {
@@ -31,6 +36,15 @@ export interface LeaveRequestsResponse {
   remaining: number;
   summary: LeaveRequestsSummary;
   total_entitlement: number;
+  team_warning_message: string;
+  team_warnings: {
+    employee: string;
+    start_date: string;
+    end_date: string;
+    leave_type: string;
+    team: string;
+    clashes_with: string[];
+  }[];
 }
 
 const fetchLeaveRequests = async (): Promise<LeaveRequestsResponse> => {
@@ -54,22 +68,27 @@ export interface LeaveRequest {
   id: number;
   employeeName: string;
   leaveType: string;
+  allocatedBalance: string;
   dates: string;
   days: number;
   status: string;
   dateSubmitted: string;
+  team: string;
 }
 
 export const toLeaveRequest = (item: LeaveRequestItem): LeaveRequest => ({
   id: item?.id,
   employeeName: item?.employee,
   leaveType: item?.leave_type,
+  // Already formatted by the API; dash if it's missing.
+  allocatedBalance: item?.available_balance?.days?.toString() || "—",
   // Concatenating two already-formatted date strings, not reformatting
   // either of them — they're left exactly as the API returns them.
   dates: item?.dates_label,
   days: item?.duration,
   status: item?.status?.toLowerCase() ?? "",
   dateSubmitted: item?.submitted_label,
+  team: item?.team?.name || "N/A",
 });
 
 export interface LeaveStatusBadgeConfig {

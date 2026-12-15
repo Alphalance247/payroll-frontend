@@ -23,8 +23,12 @@ const RequestDetails = () => {
       value: requestData?.due_date,
     },
     {
+      label: "Eligible Loan Amount",
+      value: "₦ " + requestData?.eligibility,
+    },
+    {
       label: "Loan Amount",
-      value: "₦" + requestData?.amount,
+      value: "₦ " + requestData?.amount,
     },
     {
       label: "Repayment schedule",
@@ -97,19 +101,19 @@ const RequestDetails = () => {
               requestData?.disburse
                 ? "bg-[#EBF5FF] border-[#1A73E8] text-[#1A73E8]"
                 : requestData?.status === "approved"
-                ? "bg-[#E9F9EF] border-[#188C43] text-[#188C43]"
-                : requestData?.status === "pending"
-                ? "bg-[#FFF4E5] border-[#FFA500] text-[#FFA500]"
-                : "bg-[#FDEBEB] border-[#D42626] text-[#D42626]"
+                  ? "bg-[#E9F9EF] border-[#188C43] text-[#188C43]"
+                  : requestData?.status === "pending"
+                    ? "bg-[#FFF4E5] border-[#FFA500] text-[#FFA500]"
+                    : "bg-[#FDEBEB] border-[#D42626] text-[#D42626]"
             }`}
           >
             {requestData?.disburse
               ? "Disbursed"
               : requestData?.status === "approved"
-              ? "Approved"
-              : requestData?.status === "pending"
-              ? "Pending"
-              : "Declined"}
+                ? "Approved"
+                : requestData?.status === "pending"
+                  ? "Pending"
+                  : "Declined"}
           </span>
         </div>
       </div>
