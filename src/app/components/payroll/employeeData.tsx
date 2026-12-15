@@ -70,7 +70,7 @@ const EmployeeDetailsTable: React.FC<PayrollSummaryProps> = ({ payroll }) => {
       if (res.status === 200 || res.status === 201) {
         // Create a blob from the response
         const blob = new Blob([res.data], {
-          type: res.headers["content-type"] || "application/octet-stream",
+          type: String(res.headers["content-type"] || "application/octet-stream"),
         });
 
         // Create a temporary URL for the blob
