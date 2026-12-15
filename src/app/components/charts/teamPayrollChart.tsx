@@ -17,78 +17,25 @@ let chartData: {
   fill: string;
 }[] = [];
 
-// chartData = [
-//   {
-//     team_name: "Development",
-//     team_total_money: 500000,
-//     fill: "#8B5CF6",
-//   },
-//   {
-//     team_name: "DEVOPS",
-//     team_total_money: 200000,
-//     fill: "#0EA5E9",
-//   },
-//   {
-//     team_name: "Advocate",
-//     team_total_money: 1500000,
-//     fill: "#1E293B",
-//   },
-//   {
-//     team_name: "Cloud",
-//     team_total_money: 1000000,
-//     fill: "#FCD34D",
-//   },
-//   {
-//     team_name: "Quality Assurance",
-//     team_total_money: 1000000,
-//     fill: "#0F172A",
-//   },
-//   {
-//     team_name: "Product Office",
-//     team_total_money: 5000000,
-//     fill: "#78350F",
-//   },
-//   {
-//     team_name: "ITSM",
-//     team_total_money: 500000,
-//     fill: "#334155",
-//   },
-//   {
-//     team_name: "Domestic Staff",
-//     team_total_money: 500000,
-//     fill: "#CBD5E1",
-//   },
-//   {
-//     team_name: "Design",
-//     team_total_money: 500000,
-//     fill: "#67E8F9",
-//   },
-//   {
-//     team_name: "Management",
-//     team_total_money: 500000,
-//     fill: "#67E8F9",
-//   },
-// ];
-
 const chartConfig = {
-  Development: {
-    label: "Design & Development",
+  "AI In Software": {
+    label: "AI In Software",
     color: "#8B5CF6",
   },
-  DEVOPS: {
-    label: "DEVOPS",
+  "Operational Excellence Team": {
+    label: "Operational Excellence Team",
     color: "#118AB2",
   },
   Advocate: {
     label: "Advocate",
     color: "#2E6171",
   },
-  Cloud: {
-    label: "Cloud",
+  "Senior Leadership Team": {
+    label: "Senior Leadership Team",
     color: "#FFD166",
   },
-  "Quality  Assurance": {
-    label: "Quality Assurance",
+  "Enterprise Strategy Team": {
+    label: "Enterprise Strategy Team",
     color: "#070D13",
   },
   "Legal & Compliance": {
@@ -99,16 +46,16 @@ const chartConfig = {
     label: "Product Office",
     color: "#5F3309",
   },
-  ITSM: {
-    label: "ITSM",
+  "Service Management": {
+    label: "Service Management",
     color: "#26547C",
   },
   "Domestic Staff": {
     label: "Domestic Staff",
     color: "#A6B1E1",
   },
-  Management: {
-    label: "Artificial Intelligence",
+  "Cloud Upgrade": {
+    label: "Cloud Upgrade",
     color: "#67E8F9",
   },
   Design: {
@@ -119,137 +66,8 @@ const chartConfig = {
 
 // Format currency in Naira
 const formatNaira = (value: number) => {
-  return `₦ ${value.toLocaleString()}`;
+  return `₦ ${value}`;
 };
-
-// Custom label component with improved spacing and basic collision avoidance
-// const renderCustomizedLabel = ({
-//   cx,
-//   cy,
-//   midAngle,
-//   outerRadius,
-//   index,
-//   name,
-//   percent,
-// }: {
-//   cx: number;
-//   cy: number;
-//   midAngle: number;
-//   innerRadius: number;
-//   outerRadius: number;
-//   percent: number;
-//   index: number;
-//   name: string;
-// }) => {
-//   const RADIAN = Math.PI / 180;
-//   const data = chartData[index];
-//   const HIDE_THRESHOLD = 0.04;
-
-//   // Hide labels for very small slices to prevent clutter
-//   if (!data || percent < HIDE_THRESHOLD) return null;
-
-//   // Calculate angle in radians
-//   const sin = Math.sin(-midAngle * RADIAN);
-//   const cos = Math.cos(-midAngle * RADIAN);
-
-//   // Calculate outer point of the pie segment
-//   const outerX = cx + outerRadius * cos;
-//   const outerY = cy + outerRadius * sin;
-
-//   // Increase the distance for better spacing
-//   // Adjust the vertical position based on the angle and percent to prevent overlap
-//   const verticalOffset = getVerticalOffset(midAngle, index, percent);
-
-//   // Calculate the mid point for the horizontal line with vertical offset
-//   const midX = cx + (outerRadius + 30) * cos;
-//   const midY = outerY + verticalOffset;
-
-//   // Calculate the end point for the horizontal line
-//   // Make lines extend further for better spacing with text; scale a bit with percent
-//   const baseExtend = 70;
-//   const extendScale = 1 + Math.max(0, 0.5 - percent); // smaller slices get longer lines
-//   const extendFactor = (cos >= 0 ? baseExtend : -baseExtend) * extendScale;
-//   const endX = midX + extendFactor;
-//   const endY = midY;
-
-//   // Determine text anchor based on position
-//   const textAnchor = cos >= 0 ? "start" : "end";
-
-//   // Text position (slightly offset from line end)
-//   const textOffsetX = cos >= 0 ? 6 : -6;
-//   const labelX = endX + textOffsetX;
-
-//   // Format the amount
-//   const formattedAmount = formatNaira(data?.team_total_money);
-
-//   return (
-//     <g>
-//       {/* Connector line from pie to label with vertical offset */}
-//       <path
-//         d={`M${outerX},${outerY}L${midX},${midY}L${endX},${endY}`}
-//         stroke={data.fill}
-//         fill="none"
-//         strokeWidth={1}
-//       />
-
-//       {/* Department name */}
-//       <text
-//         x={labelX}
-//         y={endY - 10}
-//         fill="#000"
-//         textAnchor={textAnchor}
-//         className="text-sm font-medium"
-//         dominantBaseline="auto"
-//       >
-//         {name}
-//       </text>
-
-//       {/* Amount with Naira symbol */}
-//       <text
-//         x={labelX}
-//         y={endY + 10}
-//         fill={data?.team_name === "Cloud" ? "#FBBF24" : data.fill}
-//         textAnchor={textAnchor}
-//         className="text-sm font-medium"
-//         dominantBaseline="auto"
-//       >
-//         {formattedAmount}
-//       </text>
-//     </g>
-//   );
-// };
-
-// Helper function to calculate vertical offset based on angle
-// This helps reduce label overlap by adjusting vertical position
-// function getVerticalOffset(
-//   midAngle: number,
-//   index: number,
-//   percent: number
-// ): number {
-//   // Convert angle to 0-360 range
-//   const angle = (midAngle + 360) % 360;
-
-//   // Base step defines minimum spacing between labels
-//   const baseStep = 24; // px
-//   // Smaller slices get slightly larger offset to avoid clustering near the same area
-//   const sizeFactor = 1 + Math.max(0, 0.4 - percent) * 1.2;
-//   const step = baseStep * sizeFactor;
-
-//   // Create spacing based on which quadrant the label is in
-//   if (angle >= 0 && angle < 90) {
-//     // Top right quadrant
-//     return -step * ((index % 3) + 1);
-//   } else if (angle >= 90 && angle < 180) {
-//     // Top left quadrant
-//     return -step * ((index % 3) + 1);
-//   } else if (angle >= 180 && angle < 270) {
-//     // Bottom left quadrant
-//     return step * ((index % 3) + 1);
-//   } else {
-//     // Bottom right quadrant
-//     return step * ((index % 3) + 1);
-//   }
-// }
 
 export function TeamPayrollChart() {
   const { data } = getPayrollAnalysis();
@@ -258,9 +76,11 @@ export function TeamPayrollChart() {
   // Map backend data to include fill color
   chartData = backendData.map((item) => ({
     ...item,
+    team_total_money:
+      parseFloat(String(item.team_total_money).replace(/,/g, "")) || 0,
     fill:
       chartConfig[item.team_name as keyof typeof chartConfig]?.color ||
-      "#CCCCCC", // fallback color
+      "#CCCCCC",
   }));
 
   const COLORS = chartData.map((item) => item.fill);
@@ -279,7 +99,13 @@ export function TeamPayrollChart() {
                 <ChartTooltipContent
                   className="bg-white"
                   formatter={(value, name) => {
-                    return [formatNaira(Number(value)), name];
+                    return [
+                      formatNaira(Number(value)).replace(
+                        /\B(?=(\d{3})+(?!\d))/g,
+                        ",",
+                      ),
+                      name,
+                    ];
                   }}
                 />
               }
@@ -319,7 +145,7 @@ export function TeamPayrollChart() {
                           className="fill-foreground text-3xl font-bold"
                         >
                           ₦{" "}
-                          {formatCurrencyShort(Number(data?.total_salary_paid))}
+                          {formatCurrencyShort(data?.total_salary_paid || "0")}
                         </tspan>
                         <tspan
                           x={viewBox.cx}

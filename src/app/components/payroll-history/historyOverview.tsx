@@ -15,12 +15,12 @@ const HistoryOverview = ({
 }) => {
   const payrollHistoryData = [
     {
-      payrollId: `PR-${historyID}`,
-      totalPayroll: `₦ ${fundStatus}`,
-      payhead: "Payroll ID",
+      payrollId: `₦ ${fundStatus} `,
+      totalPayroll: `₦ ${historyID}`,
+      payhead: " Total Payroll",
       subhead: "Total Amount paid out",
-      heading2: "Total Payroll",
-      subhead2: "Total Amount paid out",
+      heading2: " Conversion Rate",
+      subhead2: " Units of currency used for payroll",
     },
     {
       payrollId: approvalTimestamp,
@@ -52,7 +52,7 @@ const HistoryOverview = ({
               {data.payhead}
             </p>
             <p className="font-semibold text-xl text-[#2F2F33] tracking-[-0.5px] mb-2">
-              {data.payrollId?.toString() || "N/A"}
+              {data.payrollId || "N/A"}
             </p>
             <p className="text-[#71717A] text-sm">{data.subhead}</p>
           </div>
@@ -62,7 +62,7 @@ const HistoryOverview = ({
               {data.heading2}
             </p>
             <p className="font-semibold text-xl text-[#2F2F33] tracking-[-0.5px] mb-2">
-              {data.totalPayroll?.toString() || "N/A"}
+              {data.totalPayroll || "N/A"}
             </p>
             <p className="text-[#71717A] text-sm">{data.subhead2}</p>
           </div>

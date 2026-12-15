@@ -7,8 +7,10 @@ import { useState } from "react";
 import { getPayrollAnalysis } from "@/stores/getPayrollAnalysis";
 
 const SpendPerTeam = () => {
-  const [selectedTeam, setSelectedTeam] = useState("Development");
   const { data } = getPayrollAnalysis();
+  const [selectedTeam, setSelectedTeam] = useState(
+    data?.Teams[0]?.team_name || "",
+  );
   return (
     <section className="mt-8">
       <div className="border border-[#d9d9d9] rounded-lg">
@@ -18,8 +20,8 @@ const SpendPerTeam = () => {
               withSubHead={true}
               headingClassName="text-base"
               subHeadClassName="text-sm"
-              heading="Payroll"
-              subHead="0% of your NGN payroll this year was allocated to paying out salaries"
+              heading="Salary"
+              subHead="Shows a breakdown of salary expenses by team."
             />
           </div>
 

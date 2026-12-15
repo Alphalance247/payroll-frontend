@@ -98,19 +98,22 @@ const Payroll: React.FC<{
   const payrollData = [
     {
       heading: "Total Salary Paid",
-      subhead:
-        `NGN ${data?.total_salary_paid.toLocaleString()}` || "NGN 10,600,000",
+      subhead: `NGN ${data?.total_salary_paid}` || "NGN 0",
     },
     {
       heading: "Total Bonus Paid",
-      subhead:
-        `NGN ${data?.total_bonus_paid.toLocaleString()}` || "NGN 300,000",
+      subhead: `NGN ${data?.total_bonus_paid}` || "NGN 0",
     },
     {
-      heading: "Total Expenses",
-      subhead: "Nil",
+      heading: "Total Tax Paid",
+      subhead: `NGN ${data?.total_tax_paid}` || "NGN 0",
+    },
+    {
+      heading: "Total Loan Recovered",
+      subhead: `NGN ${data?.total_loan_repaid}` || "NGN 0",
     },
   ];
+
   return (
     <section>
       <div className="flex justify-between items-center mb-6">
@@ -120,7 +123,7 @@ const Payroll: React.FC<{
             headingClassName="text-base"
             subHeadClassName="text-sm"
             heading="Payroll"
-            subHead="0% of your NGN payroll this year was allocated to paying out salaries"
+            subHead=" Shows a breakdown of payroll distribution and trends over time."
           />
         </div>
 
@@ -135,7 +138,7 @@ const Payroll: React.FC<{
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-x-4 mb-6">
+      <div className="grid grid-cols-4 gap-x-4 mb-6">
         {payrollData.map((el, i) => {
           return (
             <PayrollCard key={i} heading={el?.heading} subhead={el?.subhead} />
@@ -151,7 +154,7 @@ const Payroll: React.FC<{
               headingClassName="text-base"
               subHeadClassName="text-sm"
               heading="Payroll spend breakdown"
-              subHead="0% of your NGN payroll this year was allocated to paying out salaries"
+              subHead="Shows a breakdown of payroll expenses."
             />
           </div>
 
@@ -160,7 +163,7 @@ const Payroll: React.FC<{
               chartConfig={chartConfig1}
               chartData={chartData1}
               total_salary_paid={formatCurrencyShort(
-                Number(data?.total_salary_paid)
+                data?.total_payroll || "0",
               )}
               text="paid out"
             />
@@ -173,7 +176,7 @@ const Payroll: React.FC<{
               headingClassName="text-base"
               subHeadClassName="text-sm"
               heading="Payroll spend by Employment Type"
-              subHead="0% of your payroll NGN was allocated to paying out employees in teams."
+              // subHead="Shows a breakdown of payroll expenses by employment type."
             />
           </div>
 

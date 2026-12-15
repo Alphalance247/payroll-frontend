@@ -15,14 +15,18 @@ const ApprovalConfirmation = ({ onClose }: { onClose: () => void }) => {
   const { payrollD } = usePayrollContext();
   const payroll = payrollD?.data;
 
+  // As soon as the rejection reason box is showing, approving is off the table.
+  const isRejecting = showRejectionReason;
+
   const handleSend = async () => {
+    if (isRejecting) return;
     setApproveLoading();
     try {
       const res = await axiosInstance.patch(
         `/employees/approve-payroll/${payroll?.id}`,
         {
           approved: true,
-        }
+        },
       );
 
       if (res.status === 200) {
@@ -30,7 +34,7 @@ const ApprovalConfirmation = ({ onClose }: { onClose: () => void }) => {
       } else {
         toast.error(
           res?.data?.message ||
-            "Failed to approve payroll please try again or contact admin"
+            "Failed to approve payroll please try again or contact admin",
         );
       }
       setApproveLoadingFalse();
@@ -66,8 +70,8 @@ const ApprovalConfirmation = ({ onClose }: { onClose: () => void }) => {
         `/employees/approve-payroll/${payroll?.id}`,
         {
           approved: false,
-          reason: rejectionReason,
-        }
+          rejection_reason: rejectionReason,
+        },
       );
 
       if (res.status === 200) {
@@ -76,7 +80,7 @@ const ApprovalConfirmation = ({ onClose }: { onClose: () => void }) => {
       } else {
         toast.error(
           res?.data?.message ||
-            "Failed to reject payroll please try again or contact admin"
+            "Failed to reject payroll please try again or contact admin",
         );
       }
     } catch (err) {
@@ -150,7 +154,8 @@ const ApprovalConfirmation = ({ onClose }: { onClose: () => void }) => {
               </button>
               <button
                 onClick={handleSend}
-                className="px-6 py-2 text-sm font-semibold text-white bg-[#E37915] rounded-lg hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                disabled={isRejecting}
+                className="px-6 py-2 text-sm font-semibold text-white bg-[#E37915] rounded-lg enabled:hover:bg-orange-600 disabled:bg-[#E3E3E5] disabled:text-[#A1A1AA] disabled:cursor-not-allowed"
               >
                 {approveLoading ? "Submitting..." : "Yes, approve Payroll"}
               </button>

@@ -23,23 +23,31 @@ export interface data {
       approved_by: {
         fullname: string;
       };
+      total_hours: string;
+      total_debt: string;
       total_payout: string;
       payday: string;
-      total_hours: string;
       total_tax: string;
-
       rates: payrollRate[];
+      exchange_rate: {
+        official_rate_display: string;
+      };
       payslips: {
         id: string;
         net_pay: string;
         tax: string;
         paid: boolean;
         debt: string;
+        main_hours: number;
+        average_hours: number;
+        total_hours: string;
         gross_pay: string;
         status: string;
         official_base_pay: number;
         employee: {
           fullname: string;
+          base_pay: number;
+          pay_deno: string;
           team: {
             name: string;
           };

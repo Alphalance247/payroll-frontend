@@ -18,6 +18,9 @@ interface loanListDataStore {
     status: string;
     disburse: boolean;
     repayment_progress: string;
+    estimated_repayment_date: string;
+    amount_paid_so_far: string;
+    eligibility: string;
   };
 
   loan_history: {
@@ -44,7 +47,7 @@ export const getLoanDetails = create<loanDetailsStore>((set) => ({
     set({ loading: true, error: null });
     try {
       const res = await axiosInstance.get(
-        `/employees/loan-request/${complianceId}`
+        `/employees/loan-request/${complianceId}`,
       );
       set({ data: res.data, loading: false });
     } catch (err) {

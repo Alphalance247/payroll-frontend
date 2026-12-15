@@ -8,6 +8,7 @@ import CurrentLoanActivity from "./currentLoanActivity";
 import { getLoanDetails } from "@/stores/loan/getLoanDetails";
 import Spinner from "@/app/common/spinner";
 import ShowCommentSideBar from "../Employee-Dashboard/loan/showCommentSideBar";
+import { useDisburse } from "@/app/hooks/useQueries/loan-request/useDisburse";
 
 interface loadData {
   data: {
@@ -16,17 +17,47 @@ interface loadData {
     date_disburse: string;
     due_date: string;
     employee: string;
+    eligibility: string;
     id: string;
     repayment_schedule: string;
+    estimated_repayment_date: string;
     status: string;
+    created: string;
+    monthly_repayment: string;
+    disburse: boolean;
   }[];
 }
+
+const statusBadge = (status: string, disburse: boolean) => {
+  if (disburse)
+    return {
+      label: "Disbursed",
+      className: "bg-[#EBF5FF] border-[#1A73E8] text-[#1A73E8]",
+    };
+  if (status === "approved")
+    return {
+      label: "Approved",
+      className: "bg-[#E9F9EF] border-[#188C43] text-[#188C43]",
+    };
+  if (status === "pending")
+    return {
+      label: "Pending",
+      className: "bg-[#FFF4E5] border-[#FFA500] text-[#FFA500]",
+    };
+  return {
+    label: "Declined",
+    className: "bg-[#FDEBEB] border-[#D42626] text-[#D42626]",
+  };
+};
 
 const LoanDetailsTable = ({ data }: { data: loadData }) => {
   // const { data } = getLoanRequestList();
 
   const [isOpen, setIsOpen] = useState(false);
   const { fetchLoanDetails, loading } = getLoanDetails();
+  const { handleDisburse, disbursing: disbursingId } = useDisburse(() =>
+    setOpenDropdown(null),
+  );
   const [openDropdown, setOpenDropdown] = useState<number | null>(null);
   const [showCommentDrawer, setShowCommentDrawer] = useState(false);
   const dropdownRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -38,7 +69,7 @@ const LoanDetailsTable = ({ data }: { data: loadData }) => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
         dropdownRefs.current.every(
-          (ref) => ref && !ref.contains(event.target as Node)
+          (ref) => ref && !ref.contains(event.target as Node),
         )
       ) {
         setOpenDropdown(null);
@@ -52,32 +83,47 @@ const LoanDetailsTable = ({ data }: { data: loadData }) => {
   return (
     <div className="bg-white rounded-lg border border-[#E3E3E5] mt-10">
       <h2 className="text-base font-semibold py-5 pl-6 text-[#2F2F33]">
-        Pending Loan Details
+        Loan Details
       </h2>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[1200px] border-b border-[#E3E3E5]">
+        <table className="w-full min-w-[1600px] border-b border-[#E3E3E5]">
           <thead className="bg-[#F7F7F7]">
             <tr>
               <th className="px-6 py-[14px] w-[40px]">
                 <input type="checkbox" className="rounded border-gray-300" />
               </th>
-              <th className="px-6 py-[14px] text-start text-sm font-medium w-[200px] text-[#71717A]">
+              <th className="px-6 py-[14px] text-start text-sm font-medium w-[150px] text-[#71717A]">
                 Request ID
               </th>
+
               <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[230px]">
                 <p className="flex gap-x-1 cursor-pointer items-center">
                   Name{" "}
                 </p>
               </th>
-              <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[200px]">
+
+              <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[250px]">
                 <p className="flex gap-x-1 cursor-pointer items-center">
-                  Repayment Term
+                  Eligibility Amount
                 </p>
               </th>
+
               <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[200px]">
                 <p className="flex gap-x-1 cursor-pointer items-center">
-                  Amount
+                  Loan Amount
+                </p>
+              </th>
+
+              <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[250px]">
+                <p className="flex gap-x-1 cursor-pointer items-center">
+                  Monthly Repayment
+                </p>
+              </th>
+
+              <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[300px]">
+                <p className="flex gap-x-1 cursor-pointer items-center">
+                  Date Requested
                 </p>
               </th>
 
@@ -86,6 +132,13 @@ const LoanDetailsTable = ({ data }: { data: loadData }) => {
                   Date Disbursed
                 </p>
               </th>
+
+              <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[160px]">
+                <p className="flex gap-x-1 cursor-pointer items-center">
+                  Status
+                </p>
+              </th>
+
               <th className="px-6 py-[14px] text-sm font-medium text-[#71717A] text-left w-[200px]">
                 <p className="flex gap-x-1 cursor-pointer items-center"></p>
               </th>
@@ -95,7 +148,7 @@ const LoanDetailsTable = ({ data }: { data: loadData }) => {
           {data?.data?.length === 0 ? (
             <tbody>
               <tr>
-                <td colSpan={6} className="text-center py-8">
+                <td colSpan={7} className="text-center py-8">
                   No Loan Request found
                 </td>
               </tr>
@@ -105,73 +158,135 @@ const LoanDetailsTable = ({ data }: { data: loadData }) => {
               {data?.data.map((emp, i) => (
                 <tr
                   key={i}
-                  className="border-b border-[#E3E3E5] last:border-b-0"
+                  className="border-b border-[#E3E3E5] last:border-b-0 cursor-pointer hover:bg-[#FAFAFA] transition-colors group"
+                  onClick={() => {
+                    fetchLoanDetails(emp?.id);
+                    setIsOpen(true);
+                  }}
                 >
-                  <td className="px-6 py-4">
+                  <td
+                    className="px-6 py-4"
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <input
                       type="checkbox"
                       className="rounded border-gray-300"
                     />
                   </td>
-                  <td
-                    className="px-6 py-4 text-[#2F2F33] text-base cursor-pointer hover:underline"
-                    onClick={() => {
-                      fetchLoanDetails(emp?.id);
-                      setIsOpen(true);
-                    }}
-                  >
+                  <td className="px-6 py-4 text-[#2F2F33] text-base">
                     {emp?.id}
                   </td>
                   <td className="px-6 py-4">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[#2F2F33] text-base">
-                        {emp?.employee}
-                      </span>
-                    </div>
+                    <span className="text-[#2F2F33] text-base font-medium">
+                      {emp?.employee}
+                    </span>
                   </td>
                   <td className="px-6 py-4 text-[#2F2F33] text-base">
-                    {emp?.repayment_schedule}
+                    ₦ {emp?.eligibility}
                   </td>
+
                   <td className="px-6 py-4 text-base text-[#2F2F33]">
                     ₦ {emp?.amount}
                   </td>
 
                   <td className="px-6 py-4 text-base text-[#2F2F33]">
-                    {" "}
+                    ₦ {emp?.monthly_repayment}
+                  </td>
+
+                  <td className="px-6 py-4 text-base text-[#2F2F33]">
+                    {emp?.created || "N/A"}
+                  </td>
+
+                  <td className="px-6 py-4 text-base text-[#2F2F33]">
                     {emp?.date_disburse || "N/A"}
                   </td>
-                  <td className="px-6 py-4 text-sm text-[#2F2F33]">
-                    <div className="relative">
+
+                  <td className="px-6 py-4">
+                    {(() => {
+                      const { label, className } = statusBadge(
+                        emp?.status,
+                        emp?.disburse,
+                      );
+                      return (
+                        <span
+                          className={`text-sm font-medium border rounded-lg px-[10px] py-1 ${className}`}
+                        >
+                          {label}
+                        </span>
+                      );
+                    })()}
+                  </td>
+
+                  <td
+                    className="px-6 py-4 text-sm text-[#2F2F33]"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="flex items-center justify-end gap-2">
+                      {/* Explicit "View Details" button */}
                       <button
-                        onClick={() =>
-                          setOpenDropdown(openDropdown === i ? null : i)
-                        }
-                        className="p-2 hover:bg-[#F0F0F3] rounded-lg transition-colors"
+                        onClick={() => {
+                          fetchLoanDetails(emp?.id);
+                          setIsOpen(true);
+                        }}
+                        className="text-xs font-semibold text-[#CF6E13] bg-[#FCF2E8] hover:bg-[#F8E4D0] px-3 py-1.5 rounded-md transition-colors whitespace-nowrap opacity-0 group-hover:opacity-100"
                       >
-                        <BsThreeDotsVertical />
+                        View Details
                       </button>
 
-                      {/* Dropdown Menu */}
-                      {openDropdown === i && (
-                        <div
-                          ref={(el) => {
-                            dropdownRefs.current[i] = el;
-                          }}
-                          className="absolute right-0 top-0 z-50 bg-white border border-[#E3E3E5] rounded-lg shadow-md w-[180px]"
+                      {/* Three-dot menu */}
+                      <div className="relative">
+                        <button
+                          onClick={() =>
+                            setOpenDropdown(openDropdown === i ? null : i)
+                          }
+                          className="p-2 hover:bg-[#F0F0F3] rounded-lg transition-colors"
                         >
-                          <button
-                            onClick={() => {
-                              setShowCommentDrawer(true);
-                              setOpenDropdown(null);
-                              setSelectedStatus(emp?.status);
-                              setSelectedId(emp?.id);
+                          <BsThreeDotsVertical />
+                        </button>
+
+                        {openDropdown === i && (
+                          <div
+                            ref={(el) => {
+                              dropdownRefs.current[i] = el;
                             }}
-                            className="w-full text-left px-4 py-3 text-sm text-[#2F2F33] hover:bg-[#F0F0F3] transition-colors border-b border-[#E3E3E5] last:border-b-0"
+                            className="absolute right-0 top-0 z-50 bg-white border border-[#E3E3E5] rounded-lg shadow-md w-[180px]"
                           >
-                            View Comments
-                          </button>
-                        </div>
-                      )}
+                            <button
+                              onClick={() => {
+                                fetchLoanDetails(emp?.id);
+                                setIsOpen(true);
+                                setOpenDropdown(null);
+                              }}
+                              className="w-full text-left px-4 py-3 text-sm text-[#2F2F33] hover:bg-[#F0F0F3] transition-colors border-b border-[#E3E3E5]"
+                            >
+                              View Details
+                            </button>
+                            {emp?.status === "approved" &&
+                              emp?.disburse === false && (
+                                <button
+                                  onClick={() => handleDisburse(emp?.id)}
+                                  disabled={disbursingId === emp?.id}
+                                  className="w-full text-left px-4 py-3 text-sm font-medium text-[#CF6E13] hover:bg-[#FCF2E8] transition-colors border-b border-[#E3E3E5] disabled:opacity-50"
+                                >
+                                  {disbursingId === emp?.id
+                                    ? "Disbursing..."
+                                    : "Disburse Loan"}
+                                </button>
+                              )}
+                            <button
+                              onClick={() => {
+                                setShowCommentDrawer(true);
+                                setOpenDropdown(null);
+                                setSelectedStatus(emp?.status);
+                                setSelectedId(emp?.id);
+                              }}
+                              className="w-full text-left px-4 py-3 text-sm text-[#2F2F33] hover:bg-[#F0F0F3] transition-colors"
+                            >
+                              View Comments
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </td>
                 </tr>
@@ -204,8 +319,8 @@ const LoanDetailsTable = ({ data }: { data: loadData }) => {
             ) : (
               <>
                 <RequestDetails />
-                <LoanHistory />
                 <CurrentLoanActivity setIsOpen={setIsOpen} />
+                <LoanHistory />
               </>
             )}
           </div>

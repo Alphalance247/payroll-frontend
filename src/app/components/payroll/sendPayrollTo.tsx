@@ -69,14 +69,14 @@ export default function SendPayrollTo({
   }, [isOpen]);
 
   const filteredAdmins = payrollAdmin?.employees?.filter((admin) =>
-    admin.employee.fullname?.toLowerCase().includes(searchQuery.toLowerCase())
+    admin.employee.fullname?.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
   const handleToggleAdmin = (adminId: number) => {
     setSelectedAdmins((prev) =>
       prev.includes(adminId)
         ? prev.filter((id) => id !== adminId)
-        : [...prev, adminId]
+        : [...prev, adminId],
     );
   };
 
@@ -94,7 +94,7 @@ export default function SendPayrollTo({
         onClose();
       } else {
         toast.error(
-          res?.data?.message || "Failed to send payroll confirmation message"
+          res?.data?.message || "Failed to send payroll confirmation message",
         );
       }
       setLoading(false);
@@ -154,7 +154,7 @@ export default function SendPayrollTo({
               <div className="space-y-3 max-h-[300px] overflow-y-auto mb-4">
                 {filteredAdmins?.map((admin) => (
                   <div
-                    key={admin.id}
+                    key={admin?.employee?.id}
                     className="flex items-center justify-between p-2 hover:bg-gray-50 rounded-lg"
                   >
                     <div className="flex items-center gap-3">
@@ -166,10 +166,10 @@ export default function SendPayrollTo({
                         className="h-5 w-5 rounded border-gray-300 text-orange-600 focus:ring-orange-500"
                       />
                       <label
-                        htmlFor={admin.id.toString()}
+                        htmlFor={admin?.employee?.id.toString()}
                         className="text-sm font-medium"
                       >
-                        {admin.employee.fullname}
+                        {admin?.employee?.fullname}
                       </label>
                     </div>
                     <span className="text-sm text-gray-500">

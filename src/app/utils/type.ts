@@ -24,6 +24,13 @@ export interface Payslip {
   net_pay: string;
   official_base_pay: number;
   bonus: number;
+  gross_pay: string;
+  rent: string;
+  pension: string;
+  nhf: string;
+  nhis: string;
+  total_hours: number;
+  main_hours: string;
 }
 
 export interface payrollRate {
@@ -93,10 +100,16 @@ export interface dataDetails {
   street_address: string;
   base_pay: string;
   city: string;
+  tax_id: string;
+  rent_approve_status: string;
+  rent_approved: boolean;
+  rent_amount: string;
+  rent_doc: string;
   pay_deno: string;
   state: string;
   nok_name: string;
   nok_phone: string;
+  client_bonus_rate: string;
   nok_address: string;
   job_type: string;
   job_role: string;
@@ -118,7 +131,7 @@ export interface dataDetails {
       status: string;
       role: string;
       id: string;
-    }
+    },
   ];
 }
 

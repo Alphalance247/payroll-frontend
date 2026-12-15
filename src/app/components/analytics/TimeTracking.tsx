@@ -22,7 +22,9 @@ const TimeTracking = ({
   onFetch,
 }: TimeTrackingProps) => {
   const { data: teamHoursLoggedData } = getTeamHoursLogged();
-  const [selectedTeam, setSelectedTeam] = useState("Development");
+  const [selectedTeam, setSelectedTeam] = useState(
+    teamHoursLoggedData?.employee_data?.[0]?.team_name || "",
+  );
 
   const data = [
     {
@@ -35,7 +37,7 @@ const TimeTracking = ({
     },
     {
       heading: "Billed Hours",
-      subhead: "40:10:00",
+      subhead: teamHoursLoggedData?.client_hours?.toFixed(2) || "0",
     },
   ];
 
@@ -48,7 +50,7 @@ const TimeTracking = ({
             headingClassName="text-base"
             subHeadClassName="text-sm"
             heading="Time Tracking"
-            subHead="0% of your NGN payroll this year was allocated to paying out salaries"
+            subHead=" Shows a breakdown of time tracking distribution and trends over time."
           />
         </div>
 
@@ -80,8 +82,8 @@ const TimeTracking = ({
               withSubHead={true}
               headingClassName="text-base"
               subHeadClassName="text-sm"
-              heading="Total Number of Employees in Each Team"
-              subHead="0% of your NGN payroll this year was allocated to paying out salaries"
+              heading="Total Hours Logged by Team"
+              subHead=""
             />
           </div>
 
@@ -91,7 +93,7 @@ const TimeTracking = ({
             selectedValue={selectedTeam}
             options={
               teamHoursLoggedData?.employee_data?.map(
-                (team) => team?.team_name
+                (team) => team?.team_name,
               ) || []
             }
             isSubTextAvailable={false}
