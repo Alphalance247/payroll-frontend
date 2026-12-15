@@ -60,17 +60,17 @@ const AnalyticsStatCards = () => {
     {
       label: "Total Bonus",
       value: summary.total_bonus.value,
-      changePct: summary.total_bonus?.previous,
+      changePct: summary.total_bonus?.change_pct,
     },
     {
       label: "Total Loan",
       value: summary.total_loan.value,
-      changePct: summary.total_loan?.previous,
+      changePct: summary.total_loan?.change_pct,
     },
     {
       label: "Total Tax",
       value: summary.total_tax.value,
-      changePct: summary.total_tax?.previous,
+      changePct: summary.total_tax?.change_pct,
     },
   ];
 
