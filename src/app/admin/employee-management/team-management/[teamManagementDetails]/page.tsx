@@ -4,9 +4,9 @@ import TeamManagementDetails from "@/app/components/employee-managemnt/Team-Mana
 export default async function TeamManagementDetailsPage({
   params,
 }: {
-  params: Promise<{ "team-management-details": string }>;
+  params: Promise<{ teamManagementDetails: string }>;
 }): Promise<JSX.Element> {
-  const { "team-management-details": teamManagementDetails } = await params;
+  const { teamManagementDetails } = await params;
 
   return (
     <TeamManagementDetails teamManagementDetails={teamManagementDetails} />
