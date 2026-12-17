@@ -120,7 +120,7 @@ const Login = () => {
           alt="logo"
         />
         <h2 className="text-2xl font-semibold text-[#262626] my-6 text-center">
-          Welcome Back! Please Log In to Your Account
+          Welcome Back
         </h2>
         <form
           className="w-full flex-col justify-center flex"
